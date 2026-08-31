@@ -55,7 +55,7 @@
 该文件由 Fitness Record 插件维护。可以手动编辑下方数据块，但请保持 YAML 格式有效。
 
 ```fitness-record
-schemaVersion: 1
+schemaVersion: 2
 sections:
   - id: chest
     name: 胸
@@ -93,8 +93,15 @@ ui:
 
 ```bash
 npm install
+npm test
 npm run build
 ```
+
+### 版本发布
+
+1. 执行 `npm run version:set -- <版本号>`，同步更新包版本、插件 manifest 和 `versions.json`。
+2. 在 [CHANGELOG.md](CHANGELOG.md) 中记录用户可见变更。
+3. 执行 `npm test` 和 `npm run build`，确认版本一致且构建通过。
 
 ## 许可证
 

@@ -4,6 +4,7 @@ export type HeatmapDays = 30 | 90 | 180 | 365 | 'all';
 
 export const HEATMAP_DAY_OPTIONS: HeatmapDays[] = [30, 90, 180, 365, 'all'];
 export const DEFAULT_HEATMAP_DAYS: HeatmapDays = 90;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 export interface FitnessSettings {
 	dataFile: string;
@@ -36,6 +37,7 @@ export interface FitnessAction {
 }
 
 export interface WorkoutEntry {
+	actionId: string | null;
 	action: string;
 	sets: number | null;
 	reps: number | null;
@@ -111,7 +113,7 @@ export const DEFAULT_COLUMNS: FitnessColumn[] = [
 
 export function createDefaultData(): FitnessData {
 	return {
-		schemaVersion: 1,
+		schemaVersion: CURRENT_SCHEMA_VERSION,
 		sections: [
 			{
 				id: 'chest',

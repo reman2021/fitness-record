@@ -1,6 +1,7 @@
 import { Modal, Notice, setIcon, Setting } from 'obsidian';
 import { ACTION_ICON_SUBFOLDER, LUCIDE_ACTION_ICON_OPTIONS, loadLocalActionIcons, normalizeActionIcon, renderActionIcon, type LocalActionIcon } from './icons';
 import { MUSCLES, type ColumnType, type FitnessAction, type FitnessColumn, type FitnessSection, type WorkoutEntry } from './types';
+import { findActionById, getWorkoutEntryKey, getWorkoutEntryName } from './workout-entry';
 
 type SaveActionPayload = Pick<FitnessAction, 'name' | 'muscles' | 'description' | 'icon'>;
 type MaybePromise<T> = T | Promise<T>;
@@ -442,7 +443,8 @@ export class WorkoutRecordModal extends Modal {
 		this.date = initial?.date ?? new Date().toISOString().slice(0, 10);
 		this.activeSectionId = sections.find((section) => section.name === initial?.section)?.id ?? sections[0]?.id ?? '';
 		for (const entry of initial?.actions ?? []) {
-			this.selected.set(entry.action, {
+			this.selected.set(getWorkoutEntryKey(entry), {
+				actionId: entry.actionId,
 				action: entry.action,
 				sets: entry.sets ?? 0,
 				reps: entry.reps ?? 0,
@@ -524,7 +526,8 @@ export class WorkoutRecordModal extends Modal {
 			picker.createDiv({ cls: 'fr-empty', text: '这个肌群下还没有动作' });
 		} else {
 			for (const action of section.actions) {
-				const active = this.selected.has(action.name);
+				const key = `id:${action.id}`;
+				const active = this.selected.has(key);
 				const button = picker.createEl('button', {
 					cls: active ? 'is-active' : '',
 					attr: {
@@ -535,8 +538,8 @@ export class WorkoutRecordModal extends Modal {
 				renderActionIcon(this.app, icon, this.actionIconFolder, action.icon);
 				button.createSpan({ cls: 'fr-workout-picker-name', text: action.name });
 				button.addEventListener('click', () => {
-					if (active) this.selected.delete(action.name);
-					else this.selected.set(action.name, { action: action.name, sets: 0, reps: 0, weight: 0 });
+					if (active) this.selected.delete(key);
+					else this.selected.set(key, { actionId: action.id, action: action.name, sets: 0, reps: 0, weight: 0 });
 					this.render();
 				});
 			}
@@ -549,10 +552,10 @@ export class WorkoutRecordModal extends Modal {
 		for (const entry of this.selected.values()) {
 			const row = selectedList.createDiv({ cls: 'fr-workout-entry' });
 			const name = row.createDiv({ cls: 'fr-workout-entry-name' });
-			const action = findActionByName(this.sections, entry.action);
+			const action = findActionById(this.sections, entry.actionId);
 			const icon = name.createSpan({ cls: 'fr-action-icon fr-workout-entry-icon' });
 			renderActionIcon(this.app, icon, this.actionIconFolder, action?.icon);
-			name.createSpan({ text: entry.action });
+			name.createSpan({ text: getWorkoutEntryName(this.sections, entry) });
 			this.renderNumberField(row, '组数', entry.sets, (value) => {
 				entry.sets = value;
 			});
@@ -564,7 +567,7 @@ export class WorkoutRecordModal extends Modal {
 			});
 			const remove = row.createEl('button', { cls: 'fr-workout-remove', text: '移除' });
 			remove.addEventListener('click', () => {
-				this.selected.delete(entry.action);
+				this.selected.delete(getWorkoutEntryKey(entry));
 				this.render();
 			});
 		}
@@ -755,8 +758,4 @@ function renderModalActions(contentEl: HTMLElement, onCancel: () => void, onSave
 function createId(seed: string): string {
 	const base = seed.trim().toLowerCase().replace(/[^a-z0-9\u4e00-\u9fa5]+/g, '-').replace(/^-|-$/g, '') || 'item';
 	return `${base}-${Date.now().toString(36)}`;
-}
-
-function findActionByName(sections: FitnessSection[], name: string): FitnessAction | undefined {
-	return sections.flatMap((section) => section.actions).find((action) => action.name === name);
 }

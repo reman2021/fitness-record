@@ -3,6 +3,7 @@ import { loadFitnessData, saveFitnessData } from './data';
 import { DEFAULT_ACTION_ICON, getActionIconFolder, renderActionIcon } from './icons';
 import { ActionLibraryModal, ActionModal, ColumnModal, WorkoutRecordModal, type SaveWorkoutPayload } from './modals';
 import { HEATMAP_DAY_OPTIONS, MUSCLES, type CellValue, type FitnessAction, type FitnessColumn, type FitnessData, type FitnessRecord, type FitnessSection, type HeatmapDays, type WorkoutEntry } from './types';
+import { findActionById, getWorkoutEntryKey, getWorkoutEntryName, normalizeWorkoutEntry, syncWorkoutEntrySnapshots, type RawWorkoutEntry } from './workout-entry';
 import type FitnessRecordPlugin from './main';
 import bodyBackSvg from '../人体背面.svg';
 import bodyFrontSvg from '../人体正面.svg';
@@ -148,11 +149,11 @@ export class FitnessView extends ItemView {
 	private renderActionRecordItem(parent: HTMLElement, data: FitnessData, record: FitnessRecord, entry: WorkoutEntry | null): void {
 		const item = parent.createDiv({ cls: 'fr-record-item' });
 		const icon = item.createDiv({ cls: 'fr-record-icon' });
-		renderActionIcon(this.app, icon, this.actionIconFolder, entry ? getActionIcon(data, entry.action) : DEFAULT_ACTION_ICON);
+		renderActionIcon(this.app, icon, this.actionIconFolder, entry ? getActionIcon(data, entry) : DEFAULT_ACTION_ICON);
 		const content = item.createDiv({ cls: 'fr-record-content' });
 		const top = content.createDiv({ cls: 'fr-record-top' });
 		const titleLine = top.createDiv({ cls: 'fr-record-title-line' });
-		titleLine.createSpan({ cls: 'fr-record-section', text: entry?.action ?? String(record.cells.section || '训练') });
+		titleLine.createSpan({ cls: 'fr-record-section', text: entry ? getWorkoutEntryName(data.sections, entry) : String(record.cells.section || '训练') });
 		titleLine.createSpan({ cls: 'fr-record-count', text: cleanSectionName(record.cells.section) });
 		const meta = content.createDiv({ cls: 'fr-record-action' });
 		meta.createSpan({ cls: 'fr-record-action-meta', text: entry ? formatEntry(entry) : '未填写动作' });
@@ -166,7 +167,7 @@ export class FitnessView extends ItemView {
 		setIcon(remove, 'trash-2');
 		remove.addEventListener('click', async () => {
 			if (entry && getWorkoutEntries(record).length > 1) {
-				record.cells.actions = getWorkoutEntries(record).filter((itemEntry) => itemEntry.action !== entry.action);
+				record.cells.actions = getWorkoutEntries(record).filter((itemEntry) => getWorkoutEntryKey(itemEntry) !== getWorkoutEntryKey(entry));
 			} else {
 				data.records = data.records.filter((itemRecord) => itemRecord.id !== record.id);
 			}
@@ -521,6 +522,7 @@ export class FitnessView extends ItemView {
 	private openActionLibrary(): void {
 		if (!this.data) return;
 		new ActionLibraryModal(this.app, this.data.sections, this.actionIconFolder, async () => {
+			syncWorkoutEntrySnapshots(this.data!.records, this.data!.sections);
 			await this.persistAndRender();
 		}).open();
 	}
@@ -556,6 +558,7 @@ export class FitnessView extends ItemView {
 				action.muscles = payload.muscles;
 				action.description = payload.description;
 				action.icon = payload.icon;
+				syncWorkoutEntrySnapshots(this.data!.records, this.data!.sections);
 			} else {
 				section.actions.push({
 					id: createId(payload.name),
@@ -634,8 +637,8 @@ function getAllActions(data: FitnessData): FitnessAction[] {
 	return data.sections.flatMap((section) => section.actions);
 }
 
-function getActionIcon(data: FitnessData, actionName: string): string {
-	const action = getAllActions(data).find((item) => item.name === actionName);
+function getActionIcon(data: FitnessData, entry: WorkoutEntry): string {
+	const action = findActionById(data.sections, entry.actionId);
 	return action?.icon?.trim() || DEFAULT_ACTION_ICON;
 }
 
@@ -651,7 +654,7 @@ function stringifyCell(value: CellValue): string {
 function recordMatchesFilter(record: FitnessRecord, data: FitnessData, filter: string): boolean {
 	const query = filter.trim().toLowerCase();
 	if (!query) return true;
-	const actionNames = getWorkoutEntries(record).map((entry) => entry.action);
+	const actionNames = getWorkoutEntries(record).map((entry) => getWorkoutEntryName(data.sections, entry));
 	const haystack = [
 		...data.columns.map((column) => stringifyCell(record.cells[column.id])),
 		...actionNames,
@@ -661,12 +664,12 @@ function recordMatchesFilter(record: FitnessRecord, data: FitnessData, filter: s
 
 function computeMuscleCounts(data: FitnessData, days: HeatmapDays): Map<string, number> {
 	const actionMap = new Map<string, FitnessAction>();
-	for (const action of getAllActions(data)) actionMap.set(action.name, action);
+	for (const action of getAllActions(data)) actionMap.set(action.id, action);
 	const counts = new Map<string, number>();
 	for (const record of data.records) {
 		if (!isRecordInHeatmapRange(record, days)) continue;
 		for (const entry of getWorkoutEntries(record)) {
-			const action = actionMap.get(entry.action);
+			const action = entry.actionId ? actionMap.get(entry.actionId) : undefined;
 			if (!action) continue;
 			for (const muscle of action.muscles) counts.set(muscle, (counts.get(muscle) ?? 0) + 1);
 		}
@@ -794,13 +797,7 @@ function getWorkoutEntries(record: FitnessRecord): WorkoutEntry[] {
 	const raw = record.cells.actions;
 	if (!Array.isArray(raw)) return [];
 	return raw.map((item) => {
-		if (typeof item === 'string') return { action: item, sets: null, reps: null, weight: null };
-		return {
-			action: item.action,
-			sets: item.sets ?? null,
-			reps: item.reps ?? null,
-			weight: item.weight ?? null,
-		};
+		return normalizeWorkoutEntry(item as RawWorkoutEntry);
 	}).filter((entry) => entry.action);
 }
 
