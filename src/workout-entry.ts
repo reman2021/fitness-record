@@ -21,6 +21,7 @@ export function normalizeWorkoutEntry(
 		sets: raw.sets ?? null,
 		reps: raw.reps ?? null,
 		weight: raw.weight ?? null,
+		duration: raw.duration ?? null,
 	};
 }
 
@@ -49,6 +50,26 @@ export function syncWorkoutEntrySnapshots(records: FitnessRecord[], sections: Fi
 	}
 }
 
+export function formatWorkoutEntry(entry: WorkoutEntry): string {
+	const parts: string[] = [];
+	if (isVisibleTrainingValue(entry.sets)) parts.push(`${entry.sets}组`);
+	if (isVisibleTrainingValue(entry.reps)) parts.push(`${entry.reps}次`);
+	if (isVisibleTrainingValue(entry.weight)) parts.push(`${entry.weight}kg`);
+	if (isVisibleTrainingValue(entry.duration)) parts.push(`${entry.duration}分钟`);
+	return parts.length ? parts.join(' · ') : '未填写训练量';
+}
+
+export function stringifyWorkoutEntries(entries: WorkoutEntry[]): string {
+	return entries.map((entry) => {
+		const parts: Array<string | number> = [entry.action];
+		if (isVisibleTrainingValue(entry.sets)) parts.push(entry.sets);
+		if (isVisibleTrainingValue(entry.reps)) parts.push(entry.reps);
+		if (isVisibleTrainingValue(entry.weight)) parts.push(entry.weight);
+		if (isVisibleTrainingValue(entry.duration)) parts.push(entry.duration);
+		return parts.join(' ');
+	}).join(', ');
+}
+
 function findLegacyAction(sections: FitnessSection[], sectionName: string, actionName: string): FitnessAction | undefined {
 	if (!actionName) return undefined;
 	const sectionMatches = sections
@@ -61,4 +82,8 @@ function findLegacyAction(sections: FitnessSection[], sectionName: string, actio
 		.flatMap((section) => section.actions)
 		.filter((action) => action.name === actionName);
 	return globalMatches.length === 1 ? globalMatches[0] : undefined;
+}
+
+function isVisibleTrainingValue(value: number | null): value is number {
+	return typeof value === 'number' && value > 0;
 }

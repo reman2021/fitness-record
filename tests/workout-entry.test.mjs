@@ -4,12 +4,14 @@ import { test } from 'node:test';
 import {
 	assertSupportedSchemaVersion,
 	findActionById,
+	formatWorkoutEntry,
 	getWorkoutEntryKey,
 	getWorkoutEntryName,
 	normalizeWorkoutEntry,
 	normalizeSourceSchemaVersion,
 	parseFitnessData,
 	renderFitnessDataFile,
+	stringifyWorkoutEntries,
 	syncWorkoutEntrySnapshots,
 } from '../node_modules/.cache/fitness-record-tests/workout-entry.js';
 
@@ -36,13 +38,13 @@ const sections = [
 
 test('schema 版本缺失时按旧版迁移，未来版本会被拒绝', () => {
 	assert.equal(normalizeSourceSchemaVersion(undefined), 1);
-	assert.doesNotThrow(() => assertSupportedSchemaVersion(2));
-	assert.throws(() => assertSupportedSchemaVersion(3), /高于当前支持的 2/);
+	assert.doesNotThrow(() => assertSupportedSchemaVersion(3));
+	assert.throws(() => assertSupportedSchemaVersion(4), /高于当前支持的 3/);
 	assert.throws(() => normalizeSourceSchemaVersion('invalid'), /版本无效/);
 	assert.throws(() => normalizeSourceSchemaVersion(3.5), /版本无效/);
 });
 
-test('真实数据块迁移到 schema 2 并输出 actionId', () => {
+test('真实数据块迁移到 schema 3 并输出 actionId 与 duration', () => {
 	const source = [
 		'```fitness-record',
 		'schemaVersion: 1',
@@ -63,15 +65,17 @@ test('真实数据块迁移到 schema 2 并输出 actionId', () => {
 		'```',
 	].join('\n');
 	const result = parseFitnessData(source);
+	const entry = result.data.records[0].cells.actions[0];
 	assert.equal(result.migrated, true);
-	assert.equal(result.data.schemaVersion, 2);
-	assert.equal(result.data.records[0].cells.actions[0].actionId, 'bench-press');
+	assert.equal(result.data.schemaVersion, 3);
+	assert.equal(entry.actionId, 'bench-press');
+	assert.equal(entry.duration, null);
 	assert.match(renderFitnessDataFile(result.data), /actionId: bench-press/);
 });
 
 test('非法或未来 schema 数据块停止解析', () => {
 	assert.throws(() => parseFitnessData('```fitness-record\nschemaVersion: invalid\n```'), /版本无效/);
-	assert.throws(() => parseFitnessData('```fitness-record\nschemaVersion: 3\n```'), /高于当前支持/);
+	assert.throws(() => parseFitnessData('```fitness-record\nschemaVersion: 4\n```'), /高于当前支持/);
 	assert.throws(() => parseFitnessData('```fitness-record\n- invalid-root\n```'), /根节点必须是 YAML 对象/);
 });
 
@@ -82,6 +86,7 @@ test('旧记录优先按板块动作名称迁移到稳定 ID', () => {
 		sets: null,
 		reps: null,
 		weight: null,
+		duration: null,
 	});
 	assert.equal(normalizeWorkoutEntry('划船', sections).actionId, 'row');
 });
@@ -100,6 +105,7 @@ test('异常空动作项被安全归一化并可过滤', () => {
 		sets: null,
 		reps: null,
 		weight: null,
+		duration: null,
 	});
 });
 
@@ -114,13 +120,37 @@ test('动作改名后按 ID 显示当前名称并同步快照', () => {
 });
 
 test('动作删除后显示最后同步的历史快照', () => {
-	const entry = { actionId: 'deleted-action', action: '已删除动作', sets: 3, reps: 10, weight: 20 };
+	const entry = { actionId: 'deleted-action', action: '已删除动作', sets: 3, reps: 10, weight: 20, duration: 30 };
 	assert.equal(getWorkoutEntryName(sections, entry), '已删除动作');
-	assert.deepEqual([entry.sets, entry.reps, entry.weight], [3, 10, 20]);
+	assert.deepEqual([entry.sets, entry.reps, entry.weight, entry.duration], [3, 10, 20, 30]);
 });
 
 test('同名动作使用 ID 作为选择和删除键', () => {
-	const chest = { actionId: 'shared-chest', action: '共同动作', sets: 0, reps: 0, weight: 0 };
-	const back = { actionId: 'shared-back', action: '共同动作', sets: 0, reps: 0, weight: 0 };
+	const chest = { actionId: 'shared-chest', action: '共同动作', sets: 0, reps: 0, weight: 0, duration: 0 };
+	const back = { actionId: 'shared-back', action: '共同动作', sets: 0, reps: 0, weight: 0, duration: 0 };
 	assert.notEqual(getWorkoutEntryKey(chest), getWorkoutEntryKey(back));
+});
+
+test('训练量格式隐藏零值并显示分钟', () => {
+	assert.equal(formatWorkoutEntry({ action: '羽毛球', sets: 0, reps: 0, weight: 0, duration: 90 }), '90分钟');
+	assert.equal(formatWorkoutEntry({ action: '卧推', sets: 4, reps: 10, weight: 60, duration: 0 }), '4组 · 10次 · 60kg');
+	assert.equal(formatWorkoutEntry({ action: '滑雪', sets: 0, reps: 0, weight: 0, duration: 0 }), '未填写训练量');
+});
+
+test('旧对象记录兼容缺失的 duration 和 actionId', () => {
+	assert.deepEqual(normalizeWorkoutEntry({ action: '跑步', sets: 0, reps: 0, weight: 0 }), {
+		actionId: null,
+		action: '跑步',
+		sets: 0,
+		reps: 0,
+		weight: 0,
+		duration: null,
+	});
+});
+
+test('搜索文本包含非零训练时长', () => {
+	assert.equal(
+		stringifyWorkoutEntries([{ action: '羽毛球', sets: 0, reps: 0, weight: 0, duration: 90 }]),
+		'羽毛球 90',
+	);
 });
