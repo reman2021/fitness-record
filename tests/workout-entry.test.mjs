@@ -1,15 +1,23 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { optimizeEmbeddedSvg } from '../scripts/optimize-svg.mjs';
 
 import {
 	assertSupportedSchemaVersion,
+	buildWorkoutHistory,
+	computeDateRatios,
+	decideExternalUpdate,
 	findActionById,
+	formatLocalDate,
 	formatWorkoutEntry,
+	getRecordPage,
 	getWorkoutEntryKey,
 	getWorkoutEntryName,
 	normalizeWorkoutEntry,
 	normalizeSourceSchemaVersion,
+	validateTrainingValue,
 	parseFitnessData,
+	recordMatchesSearch,
 	renderFitnessDataFile,
 	stringifyWorkoutEntries,
 	syncWorkoutEntrySnapshots,
@@ -131,9 +139,12 @@ test('同名动作使用 ID 作为选择和删除键', () => {
 	assert.notEqual(getWorkoutEntryKey(chest), getWorkoutEntryKey(back));
 });
 
-test('训练量格式隐藏零值并显示分钟', () => {
-	assert.equal(formatWorkoutEntry({ action: '羽毛球', sets: 0, reps: 0, weight: 0, duration: 90 }), '90分钟');
-	assert.equal(formatWorkoutEntry({ action: '卧推', sets: 4, reps: 10, weight: 60, duration: 0 }), '4组 · 10次 · 60kg');
+test('运动记录和肌群详情共用训练量格式，重量在前，省略零值', () => {
+	assert.equal(formatWorkoutEntry({ action: '羽毛球', sets: 0, reps: 0, weight: 0, duration: 90 }), '90 min');
+	assert.equal(formatWorkoutEntry({ action: '卧推', sets: 4, reps: 10, weight: 60, duration: 0 }), '60 kg · 4 组 · 10 次');
+	assert.equal(formatWorkoutEntry({ weight: 32.5, sets: 3, reps: 8, duration: 15 }), '32.5 kg · 3 组 · 8 次 · 15 min');
+	assert.equal(formatWorkoutEntry({ weight: 20 }), '20 kg');
+	assert.equal(formatWorkoutEntry({ sets: 2, reps: 4 }), '2 组 · 4 次');
 	assert.equal(formatWorkoutEntry({ action: '滑雪', sets: 0, reps: 0, weight: 0, duration: 0 }), '未填写训练量');
 });
 
@@ -153,4 +164,95 @@ test('搜索文本包含非零训练时长', () => {
 		stringifyWorkoutEntries([{ action: '羽毛球', sets: 0, reps: 0, weight: 0, duration: 90 }]),
 		'羽毛球 90',
 	);
+});
+
+test('本地日期格式不依赖 UTC 日期边界', () => {
+	assert.equal(formatLocalDate(new Date(2026, 0, 2, 23, 30)), '2026-01-02');
+});
+
+test('训练数字保留空值与小数，整数列、负数和非数字给出错误', () => {
+	for (const value of ['', '0', '4']) assert.equal(validateTrainingValue(value, true), undefined);
+	for (const value of ['22.75', '1.5']) assert.equal(validateTrainingValue(value, false), undefined);
+	assert.match(validateTrainingValue('3.7', true), /非负整数/);
+	for (const value of ['-4', 'invalid', 'Infinity']) assert.match(validateTrainingValue(value, false), /非负数/);
+});
+
+test('大量历史记录按固定窗口渐进展示', () => {
+	for (const size of [100, 1000, 5000]) {
+		const records = Array.from({ length: size }, (_, index) => index);
+		const firstPage = getRecordPage(records, 100);
+		assert.equal(firstPage.items.length, Math.min(100, size));
+		assert.equal(firstPage.remaining, Math.max(0, size - 100));
+		assert.equal(firstPage.nextLimit, Math.min(size, 200));
+	}
+});
+
+test('只声明日期列时仍可检索内置字段，同时保留自定义列检索', () => {
+	const record = { id: 'simple', cells: {
+		date: '2026-12-01', section: '腿', weight: 65, notes: '恢复训练', weather: '雨天', rating: 4, sleepHours: 0,
+		actions: [{ actionId: 'squat', action: '深蹲', weight: 82.5, sets: 3 }], custom: '室外训练', hidden: '内部值',
+	} };
+	for (const columns of [[{ id: 'date' }], [{ id: 'custom' }]]) {
+		const cache = new WeakMap();
+		const matches = query => recordMatchesSearch(record, columns, query, entry => entry.action, cache);
+		for (const term of ['2026-12-01', '65', '恢复训练', '天气 雨天', '4星', '睡眠 0', '深蹲', '82.5', '腿']) {
+			assert.ok(matches(term), term);
+		}
+		assert.equal(matches('室外训练'), columns[0].id === 'custom');
+		assert.equal(matches('内部值'), false);
+	}
+});
+
+test('分页前搜索全部 5000 条历史记录并复用搜索缓存', () => {
+	const columns = [
+		{ id: 'date', title: '日期', type: 'date', wrap: false, sort: 'none', suffix: '' },
+		{ id: 'actions', title: '动作', type: 'multi-tag', wrap: true, sort: 'none', suffix: '' },
+		{ id: 'notes', title: '备注', type: 'text', wrap: true, sort: 'none', suffix: '' },
+	];
+	const records = Array.from({ length: 5000 }, (_, index) => ({
+		id: `record-${index}`,
+		cells: {
+			date: '2026-10-22',
+			actions: [{ actionId: 'run', action: '跑步', sets: 0, reps: 0, weight: 0, duration: index }],
+			notes: `训练记录 ${index}`,
+		},
+	}));
+	const cache = new WeakMap();
+	const matches = records.filter((record) => recordMatchesSearch(record, columns, '训练记录 4999', (entry) => entry.action, cache));
+	assert.deepEqual(matches.map((record) => record.id), ['record-4999']);
+	assert.equal(cache.has(records[0]), true);
+	assert.equal(getRecordPage(matches, 100).items.length, 1);
+});
+
+test('最近训练量按日期和同日写入顺序提取', () => {
+	const records = [
+		{ id: 'old', cells: { date: '2026-10-20', actions: [{ actionId: 'run', action: '跑步', sets: 1, reps: 1, weight: 0, duration: 20 }] } },
+		{ id: 'new-a', cells: { date: '2026-10-22', actions: [{ actionId: 'run', action: '跑步', sets: 2, reps: 2, weight: 0, duration: 30 }] } },
+		{ id: 'new-b', cells: { date: '2026-10-22', actions: [{ actionId: 'row', action: '划船', sets: 4, reps: 10, weight: 40, duration: 0 }] } },
+	];
+	const history = buildWorkoutHistory(records);
+	assert.equal(history.byActionKey.get('id:run').duration, 30);
+	assert.equal(history.recentActionKeys[0], 'id:row');
+});
+
+test('体重图横轴按真实日期间隔计算', () => {
+	assert.deepEqual(computeDateRatios(['2026-01-01', '2026-01-02', '2026-01-11']), [0, 0.1, 1]);
+	assert.deepEqual(computeDateRatios(['2026-01-01']), [0.5]);
+});
+
+test('按原文区分内部写入和外部更新，不依赖修改时间', () => {
+	assert.equal(decideExternalUpdate('当前', '当前', false), 'ignore');
+	assert.equal(decideExternalUpdate('当前', '当前', true), 'ignore');
+	assert.equal(decideExternalUpdate('新版本', '当前', false), 'reload');
+	assert.equal(decideExternalUpdate('新版本', '当前', true), 'conflict');
+	assert.equal(decideExternalUpdate(undefined, '', true), 'conflict');
+	assert.equal(decideExternalUpdate(undefined, '', false), 'reload');
+});
+
+test('嵌入 SVG 压缩保留肌群定位信息', () => {
+	const source = '<?xml version="1.0"?><svg><sodipodi:namedview id="editor"></sodipodi:namedview><path id="front-chest" inkscape:label="front-chest" sodipodi:nodetypes="cc" d="m 0  0  l 1  1" /></svg>';
+	const optimized = optimizeEmbeddedSvg(source);
+	assert.match(optimized, /id="front-chest"/);
+	assert.match(optimized, /inkscape:label="front-chest"/);
+	assert.doesNotMatch(optimized, /namedview|nodetypes|<\?xml/);
 });
