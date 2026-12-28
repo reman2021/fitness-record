@@ -1,0 +1,1716 @@
+:where(.fitness-record-view, .fr-modal-body) {
+	--fr-border: var(--rm-border);
+	--fr-border-strong: var(--rm-border-input-focus);
+	--fr-muted: var(--rm-text-muted);
+	--fr-faint: var(--rm-text-faint);
+	--fr-accent: var(--rm-accent);
+	--fr-accent-hover: var(--interactive-accent-hover, var(--interactive-accent));
+	--fr-accent-soft: color-mix(in srgb, var(--rm-accent) 14%, transparent);
+	--fr-accent-softer: color-mix(in srgb, var(--rm-accent) 7%, transparent);
+	--fr-danger: var(--rm-danger);
+	--fr-input: var(--rm-bg-input);
+	--fr-panel: var(--rm-bg-card);
+	--fr-panel-alt: var(--rm-bg-sidebar);
+	--fr-panel-hover: var(--rm-bg-card-hover);
+	--fr-radius: var(--rm-radius-card);
+	--fr-radius-sm: var(--rm-radius-control);
+	--fr-radius-lg: var(--rm-radius-panel);
+	--fr-shadow: var(--rm-shadow-card);
+	--fr-shadow-soft: var(--rm-shadow-card-hover);
+}
+
+.fitness-record-view *,
+.fitness-record-view *::before,
+.fitness-record-view *::after {
+	box-sizing: border-box;
+}
+
+/* 训练日志 */
+.fitness-record-view {
+	--fr-rest: color-mix(in srgb, var(--rm-text) 6%, var(--rm-bg));
+	--fr-outline: color-mix(in srgb, var(--fr-heat) 48%, var(--rm-bg));
+	--fr-heat: color-mix(in srgb, var(--interactive-accent) 70%, var(--rm-text));
+	position: relative;
+	display: flex;
+	min-height: 0;
+	height: 100%;
+	padding: 0;
+	font-family: var(--rm-font);
+	font-size: var(--font-ui-medium, 1em);
+	font-variant-numeric: tabular-nums;
+	color: var(--rm-text);
+	background: var(--rm-bg);
+}
+
+.fitness-record-view [hidden] {
+	display: none !important;
+}
+
+.fitness-record-view :is(button, select, input) {
+	font-family: inherit;
+	font-size: 1em;
+}
+
+.fitness-record-view .fr-main {
+	container: fr-log / size;
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 0;
+	min-width: 0;
+	min-height: 0;
+}
+
+.fitness-record-view :is(.fr-main-header, .fr-day-header, .fr-day-title, .fr-record-title-line, .fr-sidebar-header, .fr-muscle-picker, .fr-cardio-summary) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--rm-space-sm);
+	min-width: 0;
+}
+
+.fitness-record-view :is(.fr-main-header, .fr-sidebar-header) {
+	padding: var(--rm-space-md) var(--rm-space-lg);
+	border-bottom: 1px solid var(--fr-border);
+	justify-content: space-between;
+}
+
+.fitness-record-view .fr-main-header {
+	display: grid;
+	grid-template-columns: minmax(8em, auto) minmax(9em, 1fr) auto;
+	grid-template-areas: "title search tools";
+	reading-flow: grid-rows;
+	align-items: center;
+	column-gap: var(--rm-space-md);
+	row-gap: var(--rm-space-xs);
+	padding-block: var(--rm-space-sm);
+}
+
+.fitness-record-view .fr-title-block {
+	grid-area: title;
+	min-width: 0;
+	max-width: 18em;
+}
+
+.fitness-record-view .fr-main-title {
+	font-size: var(--rm-font-heading);
+	font-weight: 600;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.fitness-record-view .rm-icon svg {
+	width: 1.1em;
+	height: 1.1em;
+}
+
+.fitness-record-view :is(.fr-main-subtitle, .fr-stats-summary, .fr-day-week, .fr-day-total, .fr-record-count, .fr-detail-date, .fr-record-notes, .fr-cardio-summary) {
+	color: var(--fr-muted);
+	font-size: var(--rm-font-small);
+}
+
+.fitness-record-view .fr-main-subtitle {
+	line-height: 1.5;
+	overflow-wrap: anywhere;
+}
+
+.fitness-record-view .fr-table-tools {
+	grid-area: tools;
+	flex-wrap: nowrap;
+	justify-content: flex-end;
+}
+
+.fitness-record-view .fr-search-bar {
+	grid-area: search;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-items: center;
+	min-width: 0;
+}
+
+.fitness-record-view .fr-table-search {
+	grid-area: 1 / 1;
+	width: 100%;
+	min-width: 0;
+	max-width: none;
+}
+
+.fitness-record-view .fr-filter-feedback {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--rm-space-sm);
+	padding-inline: var(--rm-space-md);
+	font-size: var(--rm-font-small);
+	color: var(--fr-muted);
+}
+
+.fitness-record-view .fr-filter-feedback button {
+	color: var(--rm-link);
+	flex: none;
+	min-height: var(--fr-touch-target, var(--rm-control-md));
+}
+
+.fitness-record-view :is(.fr-table-tools button, .fr-table-search, select) {
+	border-radius: var(--fr-radius-sm);
+	height: auto;
+	min-height: var(--rm-control-md);
+	padding-block: var(--rm-space-xs);
+}
+
+.fitness-record-view .fr-main-header .fr-table-tools button {
+	padding-inline: var(--rm-space-sm);
+}
+
+.fitness-record-view .fr-timeline-wrap {
+	min-height: 0;
+	overflow: auto;
+	padding: var(--rm-space-md) var(--rm-space-lg);
+	overflow-anchor: none;
+	flex: 1 1 auto;
+}
+
+.fitness-record-view .fr-day-header {
+	align-items: baseline;
+	justify-content: space-between;
+	margin-bottom: var(--rm-space-xs);
+}
+
+.fitness-record-view .fr-day-list { display: block; }
+.fitness-record-view .fr-day-group { padding: 0; }
+
+.fitness-record-view .fr-day-group + .fr-day-group {
+	margin-top: var(--rm-space-sm);
+	border-top: 1px solid var(--fr-border);
+	padding-top: var(--rm-space-sm);
+}
+
+.fitness-record-view .fr-day-source {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--rm-space-xs);
+	min-width: 0;
+	max-width: 100%;
+	border-radius: var(--fr-radius-sm);
+}
+
+.fitness-record-view .fr-day-record + .fr-day-record {
+	margin-top: var(--rm-space-xs);
+	border-top: 1px solid color-mix(in srgb, var(--fr-border) 55%, transparent);
+	padding-top: var(--rm-space-xs);
+}
+
+.fitness-record-view .fr-day-record > .fr-day-source {
+	display: flex;
+	justify-content: space-between;
+}
+
+.fitness-record-view .fr-day-main {
+	font-weight: 650;
+	font-size: 1.09em;
+}
+
+.fitness-record-view .fr-day-metric {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--rm-space-xs);
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+
+.fitness-record-view .fr-day-icon {
+	display: inline-flex;
+	flex: none;
+	color: var(--rm-link);
+}
+
+.fitness-record-view .fr-day-icon svg {
+	width: 1.08em;
+	height: 1.08em;
+}
+
+.fitness-record-view.is-compact .fr-day-weather {
+	min-width: 2.25em;
+	justify-content: center;
+}
+
+.fitness-record-view .fr-daily-entry {
+	display: inline-flex;
+	flex-wrap: wrap;
+	min-width: 0;
+	max-width: 100%;
+	align-items: center;
+	gap: var(--rm-space-xs) var(--rm-space-sm);
+}
+
+.fitness-record-view .fr-daily-entry .fr-daily-value.rm-button,
+.fitness-record-view .fr-daily-entry .fr-daily-value.rm-button:hover:not(:disabled) {
+	height: auto;
+	padding: 0;
+	border: 0;
+	box-shadow: none;
+	background: transparent;
+	color: var(--fr-muted);
+	font-size: 0.88em;
+	font-weight: inherit;
+	line-height: inherit;
+	min-width: 0;
+	max-width: 100%;
+	white-space: normal;
+	display: inline-flex;
+	flex-wrap: wrap;
+	justify-content: flex-start;
+	align-items: center;
+	gap: var(--rm-space-xs) var(--rm-space-sm);
+}
+
+.fitness-record-view .fr-daily-entry .fr-daily-value:is(:hover, :focus-visible) {
+	text-decoration: underline;
+	text-underline-offset: 0.18em;
+}
+
+/* 每个日期独立排布，保留空列，让单条记录和末行与其他日期对齐。 */
+.fitness-record-view:not(.is-compact) .fr-record-card {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 24em), 1fr));
+	column-gap: var(--rm-space-xl);
+	/* 裁掉每行首列外侧的分隔线，保留键盘焦点轮廓。 */
+	overflow: clip;
+	overflow-clip-margin: var(--rm-space-xs);
+}
+
+.fitness-record-view .fr-record-card > .fr-record-notes {
+	grid-column: 1 / -1;
+}
+
+.fitness-record-view:not(.is-compact) .fr-record-item {
+	position: relative;
+	min-width: 0;
+	max-width: 36em;
+}
+
+.fitness-record-view:not(.is-compact) .fr-record-item + .fr-record-item::before {
+	content: "";
+	position: absolute;
+	inset-inline-start: calc(var(--rm-space-xl) / -2);
+	inset-block: var(--rm-space-sm);
+	width: 1px;
+	background: color-mix(in srgb, var(--fr-border) 80%, transparent);
+	pointer-events: none;
+}
+
+.fitness-record-view .fr-record-item {
+	container: fr-entry / inline-size;
+	display: flex;
+	align-items: center;
+	border-radius: var(--fr-radius);
+	transition: box-shadow var(--rm-motion-fast);
+}
+
+.fitness-record-view .fr-record-item.is-selected {
+	box-shadow: inset 3px 0 var(--fr-accent);
+}
+
+.fitness-record-view .fr-record-item.is-related {
+	box-shadow: inset 2px 0 var(--rm-accent-light);
+}
+
+.fitness-record-view .fr-record-item .fr-record-content.rm-button,
+.fitness-record-view .fr-record-item .fr-record-content.rm-button:hover:not(:disabled) {
+	display: grid;
+	grid-template-columns: 1.2em minmax(0, 1fr) fit-content(68%);
+	align-items: center;
+	flex: 1;
+	min-width: 0;
+	gap: var(--rm-space-sm);
+	height: auto;
+	min-height: 2.5em;
+	text-align: start;
+	white-space: normal;
+	word-break: normal;
+	overflow-wrap: anywhere;
+	padding: var(--rm-space-xs) var(--rm-space-sm);
+	border: 0;
+	box-shadow: none;
+	background: transparent;
+	color: var(--rm-text);
+	line-height: 1.45;
+}
+
+.fitness-record-view .fr-record-icon {
+	display: flex;
+	align-items: center;
+	color: var(--fr-muted);
+}
+
+.fitness-record-view .fr-record-icon :is(svg, img, span) {
+	width: 1.15em;
+	height: 1.15em;
+}
+
+.fitness-record-view .fr-record-section {
+	color: var(--rm-text);
+	font-weight: 500;
+}
+
+.fitness-record-view .fr-record-count { color: var(--fr-faint); }
+.fitness-record-view .fr-record-title-line { gap: var(--rm-space-xs); }
+
+.fitness-record-view .fr-record-item:is(.is-selected, .is-source, :focus-within) :is(.fr-record-icon, .fr-record-section),
+.fitness-record-view .fr-day-source.is-source .fr-daily-value {
+	color: var(--rm-link);
+}
+
+.fitness-record-view .fr-note-entry.is-source { border-inline-start-color: var(--fr-accent); }
+.fitness-record-view .fr-day-source.is-source { background: var(--fr-accent-softer); }
+
+@media (hover: hover) {
+	.fitness-record-view .fr-record-item .fr-record-content.rm-button:hover:not(:disabled) {
+		background: var(--fr-accent-softer);
+	}
+
+	.fitness-record-view .fr-record-item:hover .fr-record-icon { color: var(--rm-link); }
+}
+
+.fitness-record-view .fr-record-rating {
+	color: var(--rm-link);
+	white-space: nowrap;
+	letter-spacing: 0.04em;
+}
+
+.fitness-record-view .fr-record-meta {
+	display: flex;
+	justify-content: flex-end;
+	flex-wrap: wrap;
+	column-gap: var(--rm-space-sm);
+	min-width: 0;
+	color: var(--rm-text);
+	font-weight: 500;
+	font-size: 0.94em;
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
+
+.fitness-record-view .fr-record-meta.is-empty { color: var(--fr-muted); font-weight: 400; }
+.fitness-record-view .fr-record-meta > span { overflow-wrap: anywhere; }
+
+/* 缺少某项时保留其列位置，避免其他读数随位数或缺项左右移动。 */
+.fitness-record-view .fr-record-meta:not(.is-empty) {
+	display: grid;
+	grid-template-columns: 5em 3em 3em;
+	text-align: end;
+}
+.fitness-record-view .fr-amount-weight { grid-column: 1; }
+.fitness-record-view .fr-amount-sets { grid-column: 2; }
+.fitness-record-view .fr-amount-reps { grid-column: 3; }
+.fitness-record-view .fr-amount-duration { grid-column: 1 / -1; }
+
+@container fr-entry (min-width: 31em) {
+	.fitness-record-view .fr-record-meta:not(.is-empty) {
+		grid-template-columns: 5em 3em 3em 5em;
+	}
+	.fitness-record-view .fr-amount-duration { grid-column: 4; }
+}
+
+.fitness-record-view .rm-icon {
+	background: transparent;
+	color: var(--fr-muted);
+	border: 0;
+	box-shadow: none;
+	min-width: 2em;
+	height: 2em;
+	padding: var(--rm-space-xs);
+}
+
+.fitness-record-view .rm-icon:hover {
+	background: var(--rm-bg-hover);
+	color: var(--rm-text);
+}
+
+.fitness-record-view .fr-note-entry {
+	display: flex;
+	align-items: center;
+	gap: var(--rm-space-xs);
+}
+
+.fitness-record-view .fr-note-entry .fr-note-content.rm-button,
+.fitness-record-view .fr-note-entry .fr-note-content.rm-button:hover:not(:disabled) {
+	display: block;
+	flex: 1;
+	min-width: 0;
+	height: auto;
+	padding: 0;
+	border: 0;
+	box-shadow: none;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	text-align: start;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+.fitness-record-view .fr-note-entry .fr-note-content.rm-button:hover:not(:disabled) {
+	color: var(--rm-text);
+}
+
+.fitness-record-view .fr-record-notes {
+	margin: var(--rm-space-xs) var(--rm-space-md) var(--rm-space-sm);
+	padding-inline-start: var(--rm-space-sm);
+	border-inline-start: 2px solid var(--fr-border);
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+}
+
+@container fr-log (max-width: 39em) {
+	.fitness-record-view :is(.fr-timeline-wrap, .fr-main-header) {
+		padding: var(--rm-space-sm) var(--rm-space-md);
+	}
+	.fitness-record-view .fr-main-header {
+		grid-template-columns: minmax(0, 1fr) auto;
+		grid-template-areas: "title tools" "search search";
+		column-gap: var(--rm-space-xs);
+	}
+	.fitness-record-view .fr-table-tools { gap: var(--rm-space-xs); }
+	.fitness-record-view .fr-main-title { font-size: 1.08em; }
+}
+
+@container fr-log (max-width: 30em) {
+	.fitness-record-view .fr-main-header .fr-table-tools button {
+		font-size: 0.93em;
+		padding-inline: var(--rm-space-xs);
+	}
+	.fitness-record-view .fr-main-header .fr-title-block { max-width: none; }
+}
+
+@container fr-entry (max-width: 25em) {
+	.fitness-record-view .fr-record-item .fr-record-content.rm-button,
+	.fitness-record-view .fr-record-item .fr-record-content.rm-button:hover:not(:disabled) {
+		grid-template-columns: 1.2em minmax(0, 1fr);
+		row-gap: var(--rm-space-xs);
+	}
+	.fitness-record-view .fr-record-meta {
+		grid-column: 2;
+		justify-content: flex-start;
+		text-align: start;
+	}
+}
+
+@container fr-entry (width < 18em) {
+	.fitness-record-view .fr-record-meta:not(.is-empty) {
+		grid-column: 1 / -1;
+		grid-template-columns: minmax(0, 5fr) repeat(2, minmax(0, 3fr));
+	}
+}
+
+@container fr-entry (width < 13em) {
+	.fitness-record-view .fr-record-meta:not(.is-empty) {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+	.fitness-record-view .fr-amount-weight { grid-column: 1 / -1; }
+	.fitness-record-view .fr-amount-sets { grid-column: 1; }
+	.fitness-record-view .fr-amount-reps { grid-column: 2; }
+}
+
+@container fr-log (max-width: 18em) {
+	.fitness-record-view .fr-main-header {
+		grid-template-columns: 1fr;
+		grid-template-areas: "title" "tools" "search";
+		padding-inline: var(--rm-space-sm);
+	}
+	.fitness-record-view .fr-main-header .fr-title-block {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: var(--rm-space-xs) var(--rm-space-sm);
+	}
+	.fitness-record-view .fr-table-tools { justify-content: flex-start; flex-wrap: wrap; }
+}
+
+/* 统计侧栏与人体图 */
+.fitness-record-view .fr-sidebar {
+	container: fr-stats / inline-size;
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	min-height: 0;
+	flex: 0 0 var(--fr-right-sidebar-width, 420px);
+	background: color-mix(in srgb, var(--rm-bg-sidebar) 32%, var(--rm-bg));
+	border-left: 1px solid var(--fr-border);
+	position: relative;
+}
+
+.fitness-record-view .fr-sidebar:not(.fr-collapsed) .fr-sidebar-slim-indicator,
+.fitness-record-view .fr-sidebar.fr-collapsed > :not(.fr-sidebar-slim-indicator) {
+	display: none;
+}
+
+.fitness-record-view .fr-sidebar.fr-collapsed .fr-sidebar-slim-indicator {
+	height: 100%;
+	width: 100%;
+	min-width: 0;
+	padding: 0;
+}
+
+.fitness-record-view .fr-sidebar-resize-handle {
+	position: absolute;
+	inset: 0 auto 0 -4px;
+	width: 8px;
+	cursor: col-resize;
+	touch-action: none;
+	z-index: 1;
+}
+
+.fitness-record-view .fr-sidebar .fr-sidebar-slim-indicator:focus-visible {
+	outline-offset: -3px;
+}
+
+.fitness-record-view .fr-sidebar-resize-handle:focus-visible {
+	outline: 2px solid var(--fr-accent);
+	outline-offset: -2px;
+}
+
+.fitness-record-view .fr-sidebar-resize-handle:hover {
+	background: var(--fr-accent-soft);
+}
+
+.fitness-record-view .fr-sidebar-title {
+	font-weight: 600;
+	margin-inline-end: auto;
+}
+
+.fitness-record-view .fr-sidebar select {
+	min-width: 0;
+	max-width: 100%;
+	color: var(--rm-text);
+	background-color: var(--rm-bg);
+	font-size: 0.94em;
+}
+
+.fitness-record-view .fr-sidebar-body {
+	container: fr-stats / inline-size;
+	padding: var(--rm-space-md) var(--rm-space-lg);
+	overflow: auto;
+	min-height: 0;
+	overscroll-behavior: contain;
+}
+
+.fitness-record-view.is-compact {
+	--fr-touch-target: 40px;
+}
+
+@media (any-pointer: coarse) {
+	.fitness-record-view { --fr-touch-target: 40px; }
+}
+
+.fitness-record-view .fr-stats-tabs .fr-stats-tab.rm-button {
+	min-height: max(2.3em, var(--fr-touch-target, 0px));
+	padding: var(--rm-space-xs);
+	font-size: 0.94em;
+}
+
+.fitness-record-view .fr-action-muscles {
+	display: flex;
+	overflow-x: auto;
+	scrollbar-width: thin;
+	align-items: center;
+	gap: var(--rm-space-xs);
+	height: 3em;
+	padding: var(--rm-space-xs);
+	font-size: 0.92em;
+	white-space: nowrap;
+}
+
+.fitness-record-view .fr-action-muscles > * { flex: none; }
+.fitness-record-view .fr-map-hint {
+	margin: auto;
+	color: var(--fr-muted);
+	font-size: var(--rm-font-small);
+}
+
+.fitness-record-view .fr-link-name { font-weight: 500; }
+
+.fitness-record-view .fr-heatmap-maps {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--rm-space-sm);
+}
+
+.fitness-record-view .fr-body-figure {
+	color: var(--fr-muted);
+	font-size: 0.87em;
+	text-align: center;
+}
+
+.fitness-record-view .fr-body-svg {
+	display: block;
+	margin: 0 auto;
+	width: 100%;
+	height: min(84cqw, 25em, 46vh);
+	min-height: 12em;
+}
+
+.fitness-record-view .fr-body-svg #fill {
+	fill: var(--fr-rest);
+}
+
+.fitness-record-view .fr-body-svg #line {
+	fill: var(--fr-outline);
+	stroke: none;
+}
+
+.fitness-record-view .fr-svg-muscle-source {
+	fill: transparent;
+	stroke: transparent;
+}
+
+.fitness-record-view [data-level="0"] { --fr-tone: var(--fr-rest); }
+.fitness-record-view [data-level="1"] { --fr-tone: color-mix(in srgb, var(--fr-heat) 36%, var(--fr-rest)); }
+.fitness-record-view [data-level="2"] { --fr-tone: color-mix(in srgb, var(--fr-heat) 57%, var(--fr-rest)); }
+.fitness-record-view [data-level="3"] { --fr-tone: color-mix(in srgb, var(--fr-heat) 78%, var(--fr-rest)); }
+.fitness-record-view [data-level="4"] { --fr-tone: var(--fr-heat); }
+
+.fitness-record-view .fr-muscle-region {
+	fill: var(--fr-tone);
+	cursor: pointer;
+	pointer-events: all;
+}
+
+.fitness-record-view .fr-muscle-region:is(:hover, :focus-visible, .is-selected) {
+	stroke: var(--text-accent, var(--interactive-accent));
+	stroke-width: 1.5px;
+	stroke-linejoin: round;
+	vector-effect: non-scaling-stroke;
+}
+
+.fitness-record-view .fr-muscle-region:focus-visible {
+	stroke: var(--rm-text);
+	stroke-width: 2.5px;
+	outline: none;
+}
+
+.fitness-record-view .fr-scale {
+	display: grid;
+	grid-template-columns: repeat(5, minmax(0, 1fr));
+	gap: var(--rm-space-xs);
+	max-width: 28em;
+	margin: var(--rm-space-sm) auto 0;
+}
+
+.fitness-record-view .fr-scale span {
+	color: var(--fr-muted);
+	font-size: var(--rm-font-small);
+	text-align: center;
+	line-height: 1.35;
+	overflow-wrap: anywhere;
+}
+
+.fitness-record-view .fr-scale span::before {
+	content: "";
+	display: block;
+	height: 0.44em;
+	margin-bottom: var(--rm-space-xs);
+	background: var(--fr-tone);
+	border-radius: var(--fr-radius-sm);
+}
+
+.fitness-record-view :is(.fr-trends, .fr-cardio-summary) {
+	border-top: 1px solid var(--fr-border);
+	padding-top: var(--rm-space-md);
+}
+
+.fitness-record-view .fr-muscle-picker {
+	align-items: flex-end;
+	margin-bottom: var(--rm-space-sm);
+}
+
+.fitness-record-view .fr-muscle-picker :is(.rm-input, select) {
+	height: var(--rm-control-md);
+	font-size: 0.94em;
+}
+
+:where(.fitness-record-view, .fr-modal-body) .rm-popover:is(.rm-options, .fr-weather-menu, .fr-icon-popover) {
+	max-height: min(18em, var(--fr-popup-space, 48dvh), var(--rm-popup-height, 100dvh));
+}
+
+
+.fitness-record-view .fr-muscle-picker .rm-options .rm-option {
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	min-height: var(--fr-touch-target, 0px);
+}
+
+.fitness-record-view .fr-muscle-picker .rm-search {
+	flex: 1 1 10em;
+}
+
+.fitness-record-view .fr-muscle-picker .fr-muscle-metric {
+	flex: 0 0 auto;
+}
+
+.fitness-record-view .fr-muscle-picker .rm-search[hidden] + .fr-muscle-metric {
+	flex: 1;
+}
+
+@container fr-stats (max-width: 19em) {
+	.fitness-record-view .fr-muscle-picker .fr-muscle-metric {
+		flex: 1 1 100%;
+	}
+}
+
+.fitness-record-view .fr-muscle-detail {
+	color: var(--fr-muted);
+	font-size: 0.92em;
+	line-height: 1.55;
+	margin: var(--rm-space-sm) 0 var(--rm-space-lg);
+	overflow-wrap: anywhere;
+}
+
+.fitness-record-view :is(.fr-detail-name, .fr-detail-row) {
+	color: var(--rm-text);
+}
+
+.fitness-record-view .fr-detail-row {
+	display: grid;
+	grid-template-columns: minmax(4em, 1fr) fit-content(70%);
+	align-items: center;
+	gap: var(--rm-space-xs) var(--rm-space-sm);
+}
+
+.fitness-record-view .fr-detail-date {
+	grid-column: 1 / -1;
+	margin-top: var(--rm-space-sm);
+	border-bottom: 1px solid var(--fr-border);
+	padding-bottom: var(--rm-space-xs);
+}
+
+.fitness-record-view .fr-detail-volume {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+
+.fitness-record-view .fr-detail-part {
+	color: var(--fr-muted);
+	font-size: var(--rm-font-small);
+}
+
+.fitness-record-view :is(.fr-muscle-link, .fr-detail-more) {
+	height: auto;
+	padding: var(--rm-space-xs) var(--rm-space-sm);
+}
+
+.fitness-record-view .fr-detail-more { margin-top: var(--rm-space-sm); }
+.fitness-record-view .rm-empty .rm-heading-title {
+	color: var(--fr-muted);
+	font-size: var(--rm-font-small);
+	font-weight: 400;
+}
+
+.fitness-record-view .fr-cardio-summary {
+	justify-content: space-between;
+	margin-block: var(--rm-space-md);
+}
+
+:where(.fitness-record-view, .fr-modal-body) .fr-action-icon-img {
+	display: block;
+	height: 100%;
+	object-fit: contain;
+	width: 100%;
+}
+
+:where(.fitness-record-view, .fr-modal-body) .fr-action-icon-mask {
+	background: currentColor;
+	display: block;
+	height: 100%;
+	mask: var(--fr-action-icon-url) center / contain no-repeat;
+	-webkit-mask: var(--fr-action-icon-url) center / contain no-repeat;
+	width: 100%;
+}
+
+.fitness-record-view .fr-timeline-empty {
+	color: var(--fr-muted);
+	padding: var(--rm-space-xl);
+	text-align: center;
+}
+
+.fitness-record-view .fr-trend-chart {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--rm-space-sm);
+}
+
+.fitness-record-view .fr-point-controls {
+	justify-content: center;
+	flex-wrap: nowrap;
+	gap: var(--rm-space-xs);
+}
+
+.fitness-record-view .fr-point-step { display: none; }
+.fitness-record-view .fr-trend-chart-detail { min-width: 0; overflow-wrap: anywhere; }
+
+.fitness-record-view.is-compact .fr-point-step {
+	display: inline-flex;
+	min-height: 40px;
+	min-width: 40px;
+}
+
+@media (pointer: coarse) {
+	.fitness-record-view .fr-point-step {
+		display: inline-flex;
+		min-height: 40px;
+		min-width: 40px;
+	}
+}
+
+.fitness-record-view .fr-trend-chart-plot {
+	display: grid;
+	grid-template-columns: max-content minmax(0, 1fr);
+	column-gap: var(--rm-space-xs);
+	align-items: start;
+}
+
+.fitness-record-view .fr-trend-chart-svg {
+	grid-area: 1 / 2;
+	cursor: crosshair;
+	touch-action: pan-y;
+	display: block;
+	height: auto;
+	width: 100%;
+}
+
+.fitness-record-view .fr-trend-chart-svg:focus-visible {
+	outline: 2px solid var(--fr-accent);
+	outline-offset: 1px;
+}
+
+.fitness-record-view .fr-trend-chart-axis {
+	fill: none;
+	stroke: color-mix(in srgb, var(--fr-border) 82%, transparent);
+	stroke-width: 1;
+}
+
+.fitness-record-view .fr-trend-chart-grid {
+	stroke: color-mix(in srgb, var(--fr-border) 42%, transparent);
+	stroke-dasharray: 3 4;
+	stroke-width: 1;
+}
+
+.fitness-record-view .fr-trend-chart-line {
+	fill: none;
+	stroke: var(--fr-accent);
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-width: 2;
+	vector-effect: non-scaling-stroke;
+}
+
+.fitness-record-view .fr-trend-chart-dot {
+	fill: var(--fr-accent);
+	stroke: var(--rm-bg);
+	stroke-width: 1;
+	vector-effect: non-scaling-stroke;
+	pointer-events: none;
+}
+
+.fitness-record-view .fr-trend-chart-label,
+.fitness-record-view .fr-trend-chart-date-label {
+	color: var(--fr-muted);
+	font-size: 0.72em;
+	font-variant-numeric: tabular-nums;
+	line-height: 1;
+	pointer-events: none;
+}
+
+.fitness-record-view .fr-trend-chart-label {
+	grid-area: 1 / 1;
+	position: relative;
+	justify-self: end;
+	transform: translateY(-50%);
+}
+
+.fitness-record-view .fr-trend-chart-label-max { top: 19%; }
+.fitness-record-view .fr-trend-chart-label-mid { top: 46.67%; }
+.fitness-record-view .fr-trend-chart-label-min { top: 74.67%; }
+
+.fitness-record-view .fr-trend-chart-dates {
+	grid-area: 2 / 2;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--rm-space-xs) var(--rm-space-sm);
+	/* 利用 SVG 底部 28 / 320 的留白，换行时向下扩展，不遮挡曲线。 */
+	margin-top: -6%;
+	padding-inline: 2.5%;
+	overflow-wrap: anywhere;
+}
+
+.fitness-record-view .fr-trend-chart-date-label-end {
+	margin-inline-start: auto;
+}
+
+/* 弹窗只限制可用尺寸，标题和外框沿用宿主。 */
+.modal.fr-modal {
+	box-sizing: border-box;
+	width: min(38em, 96vw);
+	max-height: calc(100dvh - 1em);
+}
+
+/* 无边框桌面窗口的系统按钮位于遮罩之上，居中弹窗需在上下两端预留同等空间。 */
+body.is-frameless:not(.is-mobile) .modal.fr-modal {
+	max-height: calc(100dvh - 2 * max(var(--header-height, 0px), var(--titlebar-height, 0px), 0.5em));
+}
+
+.modal.fr-confirm-delete-modal {
+	width: min(26em, 94vw);
+}
+
+.modal.fr-modal .fr-modal-body {
+	--fr-target: var(--rm-control-md);
+	container: fr-dialog / inline-size;
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 0;
+	max-height: min(82dvh, 50em);
+	overflow: auto;
+	overscroll-behavior: contain;
+	scroll-padding-block: var(--rm-space-sm) 4em;
+	padding: var(--rm-space-xs);
+}
+
+.fr-modal-body * {
+	box-sizing: border-box;
+	min-width: 0;
+	scroll-margin-block: var(--rm-space-xs);
+}
+
+.fr-modal-body [hidden] {
+	display: none !important;
+}
+
+.fr-modal-body > * + *,
+.fr-modal-body .fr-library-page > * + * {
+	margin-block-start: var(--rm-space-md);
+}
+
+.fr-modal-body .rm-section .rm-heading-title {
+	font-size: 1em;
+	font-weight: 600;
+}
+
+.fr-modal-body .rm-field > label,
+.fr-modal-body .fr-workout-columns,
+.fr-modal-body :is(.fr-group-name, .fr-workout-hint, .fr-library-desc, .fr-section-count, .fr-icon-picker-hint, .fr-search-category, .fr-entry-category) {
+	color: var(--fr-muted);
+	font-size: var(--rm-font-small);
+	line-height: 1.4;
+}
+
+.fr-modal-body .rm-field-error { overflow-wrap: anywhere; }
+
+.fr-modal-body .rm-input:not(textarea) {
+	height: var(--fr-target);
+	font-variant-numeric: tabular-nums;
+	padding-inline: var(--rm-space-sm);
+}
+
+.fr-modal-body textarea.rm-input {
+	height: auto;
+	min-height: 3em;
+	line-height: 1.4;
+	resize: vertical;
+}
+
+.fr-modal-body .rm-button:is(.rm-icon, .rm-ghost) {
+	box-shadow: none;
+	background: transparent;
+	color: var(--fr-muted);
+	border: 0;
+}
+
+.fr-modal-body .rm-button.rm-icon {
+	padding: var(--rm-space-xs);
+	width: var(--fr-target);
+	height: var(--fr-target);
+	flex: none;
+}
+
+.fr-modal-body .rm-button.rm-icon:hover:not(:disabled) {
+	background: var(--fr-accent-softer);
+	color: var(--rm-text);
+}
+
+.fr-modal-body .rm-button[aria-pressed="true"]:not(.fr-weather-clear) {
+	background: var(--fr-accent-soft);
+	color: var(--rm-link);
+}
+
+.fr-modal-body .rm-actions.fr-modal-actions {
+	position: sticky;
+	z-index: 2;
+	bottom: calc(-1 * var(--rm-space-xs));
+	background: var(--rm-bg);
+	padding-block: var(--rm-space-sm) var(--rm-space-xs);
+}
+
+.fr-modal-body .fr-modal-actions button:first-child:not(.mod-cta, .mod-warning) {
+	box-shadow: none;
+	border: none;
+	background: transparent;
+	color: var(--fr-muted);
+}
+
+.fr-modal-body .fr-modal-actions button:first-child:not(.mod-cta, .mod-warning):hover {
+	background: var(--rm-bg-hover);
+	color: var(--rm-text);
+}
+
+.fr-modal-body .fr-confirm-delete-message {
+	line-height: 1.55;
+	overflow-wrap: anywhere;
+}
+
+.fr-modal-body .fr-workout-tabs.rm-tabs {
+	flex-wrap: nowrap;
+	overflow-x: auto;
+	scrollbar-width: thin;
+	margin-block-end: var(--rm-space-sm);
+	padding: var(--rm-space-xs) var(--rm-space-xs) 0;
+}
+
+.fr-modal-body .fr-workout-tabs.rm-tabs .rm-button.rm-tab {
+	flex: none;
+	display: block;
+	font-weight: 500;
+	min-height: var(--fr-target);
+	max-width: min(75%, 16em);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.fr-modal-body .fr-workout-tabs .rm-tab:focus-visible { outline-offset: -2px; }
+.fr-modal-body .fr-section-caption { margin-block-end: var(--rm-space-sm); }
+
+.fr-modal-body .fr-workout-meta {
+	display: grid;
+	align-items: start;
+	gap: var(--rm-space-sm);
+	grid-template-columns: minmax(8.9em, 1.35fr) 3.3em 1fr 0.85fr 6.3em;
+}
+
+/* 公共输入框的背景会覆盖主题的下拉图标，评分沿用系统原生箭头。 */
+.fr-modal-body .fr-workout-meta select.rm-input {
+	appearance: auto;
+	padding-inline: var(--rm-space-xs);
+	font-size: 0.92em;
+}
+
+.fr-modal-body .fr-weather-trigger {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: var(--fr-target);
+	width: 100%;
+	padding: 0;
+	gap: var(--rm-space-xs);
+}
+
+.fr-modal-body .fr-weather-trigger > span { display: flex; }
+.fr-modal-body .fr-weather-trigger > span:last-child svg { width: 0.9em; }
+.fr-modal-body .fr-workout-meta .is-empty { opacity: 0.72; }
+
+.fr-modal-body :is(.fr-weather-menu, .fr-icon-picker) {
+	display: grid;
+	grid-template-columns: repeat(3, var(--fr-target));
+	gap: var(--rm-space-xs);
+}
+
+.fr-modal-body .fr-weather-menu :is(.fr-weather-clear, .fr-weather-caption) {
+	grid-column: 1 / -1;
+	font-size: var(--rm-font-small);
+	text-align: center;
+}
+
+.fr-modal-body :is(.fr-workout-picker, .fr-pill-list) {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--rm-space-xs);
+}
+
+.fr-modal-body .fr-workout-picker button.fr-pick-action,
+.fr-modal-body .fr-pill-list button.fr-tag {
+	display: inline-flex;
+	align-items: center;
+	max-width: 100%;
+	min-height: var(--fr-target);
+	height: auto;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	gap: var(--rm-space-xs);
+	padding: var(--rm-space-xs) var(--rm-space-sm);
+	font-weight: normal;
+}
+
+.fr-modal-body .fr-action-icon,
+.fr-modal-body .fr-check {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 1.1em;
+	height: 1.1em;
+	flex: none;
+}
+
+.fr-modal-body .fr-pill-list button.fr-tag.rm-button[aria-pressed="true"] {
+	box-shadow: inset 0 0 0 1px var(--rm-link);
+	background: var(--fr-accent-soft);
+	color: var(--rm-link);
+}
+
+.fr-modal-body .fr-pill-list button.fr-tag.rm-button[aria-pressed="true"]:hover {
+	background: var(--fr-accent-softer);
+}
+
+.fr-modal-body .fr-training-source {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: var(--rm-space-sm);
+}
+
+.fr-modal-body .fr-modal-actions .fr-training-jump.rm-button {
+	margin-inline: auto;
+	color: var(--rm-link);
+	padding-inline: var(--rm-space-xs);
+}
+
+.fr-modal-body .fr-workout-block .fr-mixed-metrics { display: none; }
+
+.fr-modal-body :is(.fr-action-icon, .fr-check) svg { width: 100%; height: 100%; }
+.fr-modal-body .fr-pick-action[aria-pressed="false"] .fr-check { visibility: hidden; }
+.fr-modal-body .fr-workout-selected {
+	--fr-columns: minmax(5em, 1.65fr) repeat(4, minmax(0, 1fr)) var(--fr-target);
+}
+
+.fr-modal-body .fr-workout-selected.is-time-only { --fr-columns: 1fr 7em var(--fr-target); }
+.fr-modal-body .fr-workout-selected.is-strength-only { --fr-columns: minmax(5em, 1.65fr) repeat(3, minmax(0, 1fr)) var(--fr-target); }
+.fr-modal-body .is-strength-only .fr-metric-duration,
+.fr-modal-body .is-time-only :is(.fr-metric-sets, .fr-metric-reps, .fr-metric-weight) { display: none; }
+
+.fr-modal-body :is(.fr-workout-columns, .fr-workout-entry) {
+	display: grid;
+	grid-template-columns: var(--fr-columns);
+	gap: var(--rm-space-sm);
+	align-items: start;
+	padding-block: var(--rm-space-xs);
+}
+
+.fr-modal-body .fr-workout-columns { font-size: inherit; }
+.fr-modal-body .fr-workout-columns span { font-size: var(--rm-font-small); }
+.fr-modal-body .fr-workout-columns > span:not(:first-child) { text-align: center; }
+
+.fr-modal-body .fr-workout-entry + .fr-workout-entry {
+	border-block-start: 1px solid var(--fr-border);
+}
+
+.fr-modal-body .fr-workout-entry-name {
+	display: flex;
+	align-items: center;
+	min-height: var(--fr-target);
+	gap: var(--rm-space-xs);
+	overflow-wrap: anywhere;
+}
+
+.fr-modal-body .fr-entry-category { display: block; }
+
+.fr-modal-body .fr-workout-number input { text-align: center; }
+.fr-modal-body input[type="number"]::-webkit-inner-spin-button { appearance: none; }
+
+.fr-modal-body .fr-section-input > label,
+.fr-modal-body .fr-workout-number > label {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	overflow: hidden;
+	clip-path: inset(50%);
+}
+
+.fr-modal-body .fr-library-tools.rm-toolbar { flex-wrap: nowrap; }
+.fr-modal-body .fr-library-tools .rm-search-input { flex: 1; }
+
+.fr-modal-body .fr-library-grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 15em), 1fr));
+	gap: var(--rm-space-xs) var(--rm-space-md);
+}
+
+.fr-modal-body .fr-library-action {
+	display: flex;
+	align-items: flex-start;
+	gap: var(--rm-space-xs);
+	border-bottom: 1px solid var(--fr-border);
+}
+
+.fr-modal-body button.fr-library-edit {
+	display: block;
+	flex: 1;
+	height: auto;
+	text-align: left;
+	padding: 0 var(--rm-space-xs) var(--rm-space-xs);
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.fr-modal-body .fr-library-title {
+	display: flex;
+	gap: var(--rm-space-sm);
+	align-items: center;
+	min-height: var(--fr-target);
+	color: var(--rm-text);
+}
+
+.fr-modal-body .fr-library-caption {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	column-gap: var(--rm-space-sm);
+}
+
+.fr-modal-body .fr-library-desc {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+	margin-top: var(--rm-space-xs);
+}
+
+.fr-modal-body .fr-library-home:not(.is-searching) .fr-search-category { display: none; }
+.fr-modal-body .fr-library-add { margin-top: var(--rm-space-sm); }
+.fr-modal-body .fr-action-top {
+	display: grid;
+	grid-template-columns: 1fr auto;
+	gap: var(--rm-space-md);
+}
+
+.fr-modal-body .fr-icon-picker {
+	grid-template-columns: repeat(auto-fit, minmax(var(--fr-target), 1fr));
+	width: min(17em, 75vw);
+}
+
+.fr-modal-body .fr-icon-picker .fr-icon-option {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	padding: var(--rm-space-xs);
+	height: var(--fr-target);
+}
+
+.fr-modal-body .fr-icon-picker-hint {
+	margin-top: var(--rm-space-sm);
+	max-width: min(17rem, 75vw);
+	overflow-wrap: anywhere;
+}
+
+.fr-modal-body .fr-icon-picker-hint summary {
+	cursor: var(--cursor, pointer);
+	padding-block: var(--rm-space-xs);
+}
+
+.fr-modal-body .fr-icon-picker-hint summary:is(:hover, :focus-visible) { color: var(--rm-text); }
+.fr-modal-body .fr-target-muscles .rm-stack { gap: var(--rm-space-xs); }
+.fr-modal-body .fr-muscle-group {
+	display: grid;
+	align-items: start;
+	grid-template-columns: 2.6em minmax(0, 1fr);
+	gap: var(--rm-space-xs);
+}
+
+.fr-modal-body .fr-group-name {
+	display: flex;
+	align-items: center;
+	min-height: var(--fr-target);
+}
+
+.fr-modal-body :is(.fr-section-manager-row, .fr-section-manager-add) {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: var(--rm-space-sm);
+	align-items: start;
+}
+
+.fr-modal-body .fr-section-manager-row { border-bottom: 1px solid var(--fr-border); }
+.fr-modal-body :is(.fr-section-name, .fr-section-count) {
+	min-height: var(--fr-target);
+	height: auto;
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	text-align: left;
+	overflow-wrap: anywhere;
+	white-space: normal;
+	padding-inline: var(--rm-space-sm);
+	font-weight: 400;
+}
+
+.fr-modal-body .fr-section-manager-row .fr-section-name { color: var(--rm-text); }
+
+@media (pointer: coarse) {
+	.modal.fr-modal .fr-modal-body { --fr-target: max(40px, var(--rm-control-md)); }
+	.fr-modal-body .fr-modal-actions button { min-height: var(--fr-target); }
+}
+
+@media (any-pointer: coarse) {
+	.fr-modal-body .fr-workout-tabs.rm-tabs .rm-button.rm-tab,
+	.fr-modal-body .fr-modal-actions .fr-training-jump.rm-button { min-height: max(40px, var(--fr-target)); }
+}
+
+@container fr-dialog (max-width: 31em) {
+	.fr-modal-body .fr-workout-meta { grid-template-columns: repeat(6, 1fr); }
+	.fr-modal-body .fr-workout-meta > * { grid-column: span 2; }
+	.fr-modal-body .fr-workout-meta > :first-child { grid-column: span 4; }
+	.fr-modal-body .fr-workout-columns { display: none; }
+	.fr-modal-body .fr-workout-block .fr-mixed-metrics { display: inline-flex; }
+	.fr-modal-body .fr-strength-row .fr-metric-duration,
+	.fr-modal-body .fr-time-row :is(.fr-metric-sets, .fr-metric-reps, .fr-metric-weight) { display: none; }
+	.fr-modal-body .fr-workout-entry {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+		padding-block: var(--rm-space-sm);
+	}
+	.fr-modal-body .fr-workout-entry.fr-time-row { grid-template-columns: 1fr 5em var(--fr-target); }
+	.fr-modal-body .fr-workout-entry.fr-strength-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+	.fr-modal-body .fr-workout-entry-name { grid-column: 1 / -2; }
+	.fr-modal-body .fr-time-row .fr-workout-entry-name { grid-column: 1; }
+	.fr-modal-body .fr-workout-remove { grid-area: 1 / -2; justify-self: end; }
+	.fr-modal-body .fr-workout-number > label {
+		position: static;
+		width: auto;
+		height: auto;
+		clip-path: none;
+		overflow: visible;
+		text-align: center;
+		font-size: 0.8em;
+		white-space: nowrap;
+	}
+}
+
+@container fr-dialog (max-width: 18em) {
+	.fr-modal-body .fr-modal-actions .fr-training-jump.rm-button {
+		flex-direction: column;
+		padding-block: 0;
+		line-height: 1.2;
+	}
+	.fr-modal-body .fr-training-separator { display: none; }
+}
+
+@container fr-dialog (max-width: 21em) {
+	.fr-modal-body .fr-workout-meta { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+	.fr-modal-body .fr-workout-meta > * { grid-column: auto; }
+	.fr-modal-body .fr-workout-meta > :first-child { grid-column: 1 / -1; }
+	.fr-modal-body .fr-workout-entry,
+	.fr-modal-body .fr-workout-entry.fr-strength-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.fr-modal-body .fr-workout-entry-name { grid-column: 1 / -1; padding-right: var(--fr-target); grid-row: 1; }
+	.fr-modal-body .fr-time-row .fr-workout-entry-name { padding-right: 0; }
+}
+
+/* 保存状态与加载更多 */
+.fitness-record-view .fr-save-status {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--rm-space-xs);
+	color: var(--fr-muted);
+	font-size: 0.85em;
+	line-height: 1.2;
+	flex-wrap: wrap;
+	white-space: nowrap;
+}
+
+.fitness-record-view .fr-save-status:empty,
+.fitness-record-view .fr-title-block:has(.fr-save-status:not(:empty)) .fr-main-subtitle {
+	display: none;
+}
+
+.fitness-record-view .fr-title-block .fr-save-status {
+	min-height: 1.5em;
+	max-width: 100%;
+}
+
+/* 窄栏让状态临时使用标题的位置，右侧范围和折叠控件不换行。 */
+@container fr-stats (max-width: 26em) {
+	.fitness-record-view .fr-sidebar-header:has(.fr-save-status:not(:empty)) .fr-sidebar-title {
+		display: none;
+	}
+	.fitness-record-view .fr-sidebar-header .fr-save-status {
+		margin-inline-end: auto;
+	}
+}
+
+.fitness-record-view .fr-save-status.is-saved {
+	color: var(--fr-accent);
+}
+
+.fitness-record-view .fr-save-status.is-error {
+	color: var(--fr-danger);
+}
+
+.fitness-record-view .fr-timeline-load-more {
+	align-items: center;
+	display: flex;
+	flex-direction: column;
+	gap: var(--rm-space-sm);
+	justify-content: center;
+	padding: var(--rm-space-lg) 0 var(--rm-space-sm);
+}
+
+.fitness-record-view .fr-timeline-progress {
+	color: var(--fr-muted);
+	font-size: var(--rm-font-small);
+}
+
+.fitness-record-view .fr-timeline-load-more button {
+	min-width: min(100%, 180px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	:where(.fitness-record-view, .fr-modal-body) *,
+	:where(.fitness-record-view, .fr-modal-body) *::before,
+	:where(.fitness-record-view, .fr-modal-body) *::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		scroll-behavior: auto !important;
+		transition-duration: 0.01ms !important;
+	}
+}
+
+.fitness-record-view .fr-trend-chart-detail {
+	color: var(--fr-muted);
+	font-size: 0.86em;
+	line-height: 1.35;
+	font-variant-numeric: tabular-nums;
+	text-align: center;
+}
+
+.fitness-record-view .fr-trend-chart-svg[data-density="dense"] .fr-trend-chart-line {
+	stroke-width: 1.25;
+}
+
+.fitness-record-view .fr-trend-chart-dot.is-active {
+	fill: var(--rm-link);
+	stroke: var(--rm-text);
+	stroke-width: 1.5;
+}
+
+.fitness-record-view .fr-save-status button.rm-button.rm-ghost {
+	font-size: 1em;
+	min-height: var(--fr-touch-target, var(--rm-control-md));
+	padding-inline: var(--rm-space-xs);
+	color: var(--rm-link);
+	text-decoration: underline;
+	text-underline-offset: 0.15em;
+}
+
+:where(.fitness-record-view, .fr-modal-body) :is(.fr-state-page, .fr-state-banner) {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--rm-space-md);
+	padding: var(--rm-space-md);
+	min-width: 0;
+	border: 1px solid var(--rm-warning);
+	border-radius: var(--fr-radius-lg);
+	background: var(--rm-bg);
+	overflow-wrap: anywhere;
+}
+
+.fitness-record-view > :is(.fr-state-page, .fr-state-banner) {
+	margin: auto;
+	max-height: 100%;
+	max-width: min(100%, 38em);
+	overflow: auto;
+}
+
+.fitness-record-view .fr-state-page.is-error {
+	border-color: var(--rm-danger);
+}
+
+.modal.fr-modal .fr-modal-body:has(> .fr-conflict-bar) {
+	scroll-padding-block-start: 3em;
+}
+
+.fr-modal-body .fr-conflict-bar {
+	position: sticky;
+	top: calc(-1 * var(--rm-space-xs));
+	z-index: 3;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--rm-space-xs);
+	font-size: var(--rm-font-small);
+	border-inline-start: 2px solid var(--rm-warning);
+	padding-inline-start: var(--rm-space-xs);
+	color: var(--rm-text);
+	background: var(--rm-bg);
+}
+
+.fr-modal-body .fr-conflict-bar .rm-button {
+	flex: none;
+	min-height: var(--fr-target);
+	padding-inline: var(--rm-space-xs);
+	color: var(--rm-link);
+}
+
+.fr-modal-body .fr-conflict-bar + .fr-state-banner {
+	margin-block-start: var(--rm-space-xs);
+}
+
+:where(.fitness-record-view, .fr-modal-body) .fr-state-text {
+	flex: 1 1 16em;
+	min-width: 0;
+}
+
+:where(.fitness-record-view, .fr-modal-body) .fr-state-title {
+	font-weight: 600;
+}
+
+:where(.fitness-record-view, .fr-modal-body) .fr-state-message {
+	margin-top: var(--rm-space-xs);
+	color: var(--fr-muted);
+	font-size: var(--rm-font-small);
+}
+
+:where(.fitness-record-view, .fr-modal-body) .fr-state-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--rm-space-sm);
+}
+
+:where(.fitness-record-view, .fr-modal-body) .fr-state-actions button {
+	min-height: var(--rm-control-md);
+	white-space: normal;
+	height: auto;
+}
+
+.fr-modal-body :is(.fr-submit-error, .fr-empty-error) {
+	font-size: var(--rm-font-small);
+	color: var(--fr-danger);
+	overflow-wrap: anywhere;
+}
+
+/* 窄面板只切换当前视图内容，保留日志滚动位置。 */
+.fitness-record-view.is-compact {
+	flex-direction: column;
+	max-height: var(--fr-available-height, 100%);
+}
+
+.fitness-record-view.is-compact .fr-sidebar {
+	flex: 0 0 auto;
+	border: 0;
+	border-top: 1px solid var(--fr-border);
+}
+
+.fitness-record-view.is-compact:not(.is-reviewing) :is(.fr-sidebar-body, .fr-sidebar-header),
+.fitness-record-view.is-compact.is-reviewing .fr-main {
+	display: none;
+}
+
+.fitness-record-view.is-compact.is-reviewing .fr-sidebar {
+	flex: 1;
+}
+
+.fitness-record-view.is-compact.is-reviewing .fr-sidebar-header {
+	padding: var(--rm-space-sm);
+}
+
+.fitness-record-view.is-compact .fr-sidebar-body {
+	padding: var(--rm-space-md);
+}
+
+.fitness-record-view:not(.is-compact) .fr-stats-summary {
+	display: none;
+}
+
+.fitness-record-view .fr-stats-summary {
+	text-align: center;
+	margin-bottom: var(--rm-space-sm);
+}
+
+.fitness-record-view .fr-mobile-stats-tools {
+	display: flex;
+	align-items: center;
+}
+
+.fitness-record-view .fr-clear-link {
+	flex: none;
+	min-height: 40px;
+}
+
+.fitness-record-view.is-compact .fr-stats-toggle {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--rm-space-sm);
+	flex: 1;
+	min-width: 0;
+	height: auto;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	min-height: 44px;
+	box-shadow: none;
+}
+
+.fitness-record-view .fr-stats-toggle span:first-child {
+	display: flex;
+}
+
+/* 桌面选中的自定义动作名可能随面板缩窄带入手机入口。 */
+.fitness-record-view .fr-stats-toggle span:last-child {
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+	overflow: hidden;
+}
+
+.fitness-record-view .fr-record-more {
+	flex: none;
+	min-height: 44px;
+	min-width: 44px;
+}
+
+/* 只有纯鼠标桌面收起图标，仍保留按钮占位和 Tab 顺序。 */
+@media (hover: hover) and (pointer: fine) and (not (any-pointer: coarse)) {
+	.fitness-record-view:not(.is-compact) .fr-record-more {
+		min-height: 2em;
+		min-width: 2em;
+	}
+	.fitness-record-view:not(.is-compact) :not(:hover, :focus-within) > .fr-record-more:not([aria-expanded="true"]) {
+		opacity: 0;
+		pointer-events: none;
+	}
+}
+
+.fitness-record-view.is-compact :is(.fr-main-header, .fr-sidebar-header) {
+	max-height: 50%;
+	overflow-y: auto;
+	flex-shrink: 0;
+}
+
+.fitness-record-view.is-compact :is(.fr-table-tools button, select, .fr-table-search, .fr-detail-more, .fr-muscle-link, .fr-stats-tab) {
+	min-height: 40px;
+}
+
+.fitness-record-view.is-compact :is(.fr-daily-entry .fr-daily-value, .fr-note-entry .fr-note-content) {
+	min-height: 44px;
+}
+
+.fitness-record-view.is-compact :is(.fr-record-content, .fr-daily-entry .fr-daily-value, .fr-note-content) {
+	touch-action: pan-y;
+	-webkit-touch-callout: none;
+	user-select: none;
+}
+
+/* 设置页在独立的宿主窗口中，不继承视图或弹窗的变量。 */
+.fr-settings button.fr-setting-retry[hidden] { display: none !important; }
+.fr-settings .setting-item-description.rm-field-error {
+	color: var(--text-error);
+	overflow-wrap: anywhere;
+}
