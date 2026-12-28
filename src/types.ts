@@ -1,9 +1,9 @@
 export type ColumnType = 'date' | 'tag' | 'multi-tag' | 'text' | 'number' | 'link' | 'checkbox';
 export type SortDirection = 'none' | 'asc' | 'desc';
-export type HeatmapDays = 30 | 90 | 180 | 365 | 'all';
+export type HeatmapDays = 7 | 30 | 90 | 180 | 365 | 'all';
 
-export const HEATMAP_DAY_OPTIONS: HeatmapDays[] = [30, 90, 180, 365, 'all'];
-export const DEFAULT_HEATMAP_DAYS: HeatmapDays = 90;
+export const HEATMAP_DAY_OPTIONS: HeatmapDays[] = [7, 30, 90, 180, 365, 'all'];
+export const DEFAULT_HEATMAP_DAYS: HeatmapDays = 7;
 export const CURRENT_SCHEMA_VERSION = 3;
 
 export interface FitnessSettings {
@@ -109,6 +109,9 @@ export const DEFAULT_COLUMNS: FitnessColumn[] = [
 	{ id: 'section', title: '板块', type: 'tag', wrap: false, sort: 'none', suffix: '', locked: true },
 	{ id: 'actions', title: '动作', type: 'multi-tag', wrap: true, sort: 'none', suffix: '', locked: true },
 	{ id: 'weight', title: '体重', type: 'number', wrap: false, sort: 'none', suffix: 'kg', locked: true },
+	{ id: 'sleepHours', title: '睡眠时长', type: 'number', wrap: false, sort: 'none', suffix: '小时', locked: true },
+	{ id: 'weather', title: '天气', type: 'text', wrap: false, sort: 'none', suffix: '', locked: true },
+	{ id: 'rating', title: '评分', type: 'number', wrap: false, sort: 'none', suffix: '星', locked: true },
 	{ id: 'notes', title: '备注', type: 'text', wrap: true, sort: 'none', suffix: '', locked: true },
 ];
 
