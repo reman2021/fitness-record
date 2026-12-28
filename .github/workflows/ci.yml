@@ -24,7 +24,7 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: npm
-      - run: npm ci --replace-registry-host=always
+      - run: npm ci
       - run: npm test
       - run: npm run build
       - run: git ls-files --error-unmatch -- main.js manifest.json styles.css

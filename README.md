@@ -174,7 +174,7 @@ npm test
 npm run build
 ```
 
-向任意分支推送或发起拉取请求时会触发[持续集成](.github/workflows/ci.yml)，也可手动运行。工作流分别在 Node.js 22 和 24 下用 `npm ci --replace-registry-host=always` 安装依赖，执行单元测试（`npm test`）和生产构建（`npm run build`），最后检查 Git 已跟踪根目录的 `main.js`、`manifest.json` 和 `styles.css`，且构建后三个文件均无差异。
+向任意分支推送或发起拉取请求时会触发[持续集成](.github/workflows/ci.yml)，也可手动运行。工作流分别在 Node.js 22 和 24 下用 `npm ci` 安装依赖，执行单元测试（`npm test`）和生产构建（`npm run build`），最后检查 Git 已跟踪根目录的 `main.js`、`manifest.json` 和 `styles.css`，且构建后三个文件均无差异。
 
 界面测试单独加载生产构建生成的 `main.js` 和 `styles.css`。请先完成构建，并确保本地 Node.js 能解析 `playwright` 包且有可用的 Chromium。项目依赖不包含 Playwright。若使用已安装的 Google Chrome，可先在 PowerShell 中设置 `$env:CHROME_CHANNEL = 'chrome'`。
 
@@ -186,7 +186,7 @@ node --test tests/browser/*.test.mjs
 
 ### 公共组件与样式
 
-仓库通过 `vendor/reman-obsidian-ui-1.2.2.tgz` 锁定 `@reman/obsidian-ui`。单独检出本仓库即可构建，用户无需安装前置插件。开发环境需提供系统命令 `tar`。`npm run build` 首先执行 `npm run ui:check`，核对组件包、锁文件和已安装文件。如果 npm 12 因旧锁文件中的 `registry.npmmirror.com` 地址报 `EALLOWREMOTE`，可运行 `npm ci --replace-registry-host=always`，使用当前配置的镜像源安装依赖。
+仓库通过 `vendor/reman-obsidian-ui-1.2.2.tgz` 锁定 `@reman/obsidian-ui`。单独检出本仓库即可构建，用户无需安装前置插件。开发环境需提供系统命令 `tar`。`npm run build` 首先执行 `npm run ui:check`，核对组件包、锁文件和已安装文件。
 
 `src/ui.ts` 统一初始化原生弹窗、保存按钮组和删除确认框。`src/view.ts` 用 `createToolbar` 组织「运动库」和「添加记录」，用 `createSearchInput` 单独处理日志搜索。搜索按 120 ms 防抖，查询词变化时重置显示条数，先筛选再分页。`createList` 按日期复用未变化的日志分组。`showActionMenu` 和 `bindActionMenu` 共用同一组记录操作。
 
