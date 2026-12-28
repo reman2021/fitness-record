@@ -3,20 +3,11 @@ import { App, normalizePath, setIcon } from 'obsidian';
 export const ACTION_ICON_SUBFOLDER = 'icons/actions';
 export const DEFAULT_ACTION_ICON = 'dumbbell';
 
-export const LUCIDE_ACTION_ICON_OPTIONS = [
-	'dumbbell',
-	'footprints',
-	'bike',
-	'heart-pulse',
-	'timer',
-	'flame',
-	'target',
-	'repeat',
-	'activity',
-	'zap',
-	'trophy',
-	'circle-dot',
-];
+export const LUCIDE_ACTION_ICON_OPTIONS = {
+	dumbbell: '哑铃', footprints: '脚印', bike: '自行车', 'heart-pulse': '心率',
+	timer: '计时器', flame: '火焰', target: '靶心', repeat: '重复',
+	activity: '脉搏', zap: '闪电', trophy: '奖杯', 'circle-dot': '圆点',
+} as const;
 
 const LOCAL_ICON_EXTENSIONS = ['.svg', '.png', '.webp', '.jpg', '.jpeg'];
 
@@ -36,28 +27,22 @@ export function getActionIconFolder(pluginDir: string | undefined, pluginId: str
 }
 
 export async function loadLocalActionIcons(app: App, iconFolder: string): Promise<LocalActionIcon[]> {
-	try {
-		const folder = normalizePath(iconFolder);
-		const exists = await app.vault.adapter.exists(folder);
-		if (!exists) return [];
-		const listed = await app.vault.adapter.list(folder);
-		return listed.files
-			.filter((path) => isLocalIconPath(path))
-			.map((path) => {
-				const normalized = normalizePath(path);
-				const id = normalized.slice(`${folder}/`.length);
-				return {
-					id,
-					name: stripExtension(id),
-					path: normalized,
-					url: app.vault.adapter.getResourcePath(normalized),
-				};
-			})
-			.sort((left, right) => left.name.localeCompare(right.name));
-	} catch (error) {
-		console.error('Failed to load local action icons', error);
-		return [];
-	}
+	const folder = normalizePath(iconFolder);
+	if (!await app.vault.adapter.exists(folder)) return [];
+	const listed = await app.vault.adapter.list(folder);
+	return listed.files
+		.filter((path) => isLocalIconPath(path))
+		.map((path) => {
+			const normalized = normalizePath(path);
+			const id = normalized.slice(`${folder}/`.length);
+			return {
+				id,
+				name: stripExtension(id),
+				path: normalized,
+				url: app.vault.adapter.getResourcePath(normalized),
+			};
+		})
+		.sort((left, right) => left.name.localeCompare(right.name));
 }
 
 export function renderActionIcon(app: App, parent: HTMLElement, iconFolder: string, icon: string | undefined): void {
