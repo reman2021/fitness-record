@@ -174,7 +174,9 @@ npm test
 npm run build
 ```
 
-`npm test` 运行单元测试。界面测试单独加载生产构建生成的 `main.js` 和 `styles.css`。请先完成构建，并确保本地 Node.js 能解析 `playwright` 包且有可用的 Chromium。项目依赖不包含 Playwright。若使用已安装的 Google Chrome，可先在 PowerShell 中设置 `$env:CHROME_CHANNEL = 'chrome'`。
+向任意分支推送或发起拉取请求时会触发[持续集成](.github/workflows/ci.yml)，也可手动运行。工作流分别在 Node.js 22 和 24 下用 `npm ci --replace-registry-host=always` 安装依赖，执行单元测试（`npm test`）和生产构建（`npm run build`），最后检查 Git 已跟踪根目录的 `main.js`、`manifest.json` 和 `styles.css`，且构建后三个文件均无差异。
+
+界面测试单独加载生产构建生成的 `main.js` 和 `styles.css`。请先完成构建，并确保本地 Node.js 能解析 `playwright` 包且有可用的 Chromium。项目依赖不包含 Playwright。若使用已安装的 Google Chrome，可先在 PowerShell 中设置 `$env:CHROME_CHANNEL = 'chrome'`。
 
 ```bash
 node --test tests/browser/*.test.mjs
