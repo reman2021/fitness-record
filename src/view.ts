@@ -1267,13 +1267,15 @@ export class FitnessView extends ItemView {
 		const maps = map.panel.createDiv();
 		const links = map.panel.createDiv({ cls: 'fr-action-muscles' });
 		const renderDetail = this.renderMuscleDetail(detail.panel, muscles);
+		const openDetail = (id: string) => {
+			this.chooseMuscle(id);
+			detail.button.focus({ preventScroll: true });
+		};
+		this.disposeStats.push(bindMuscleMapInput(maps, openDetail));
 		const updateMetric = () => {
 			const scale = heatScale(this.metric, muscles);
 			maps.empty();
-			this.renderBodyMaps(maps, muscles, scale, id => {
-				this.chooseMuscle(id);
-				detail.button.focus({ preventScroll: true });
-			});
+			this.renderBodyMaps(maps, muscles, scale, openDetail);
 			const ranked = [...REGIONS].sort((a, b) => scale.compare(muscles.get(a.id), muscles.get(b.id)));
 			regions = ranked.map(region => ({
 				value: region.id, label: region.name, keywords: scale.label(muscles.get(region.id)),
@@ -1338,7 +1340,6 @@ export class FitnessView extends ItemView {
 					const tip = doc.createElementNS('http://www.w3.org/2000/svg', 'title');
 					tip.textContent = label;
 					item.prepend(tip);
-					item.addEventListener('click', () => openDetail(muscle.id));
 					// 左右对称、前后共用的肌群只提供一个键盘入口。
 					if (buttons.has(muscle.id)) {
 						item.setAttribute('aria-hidden', 'true');
@@ -2046,6 +2047,61 @@ function resetSvgMuscleRegions(svg: SVGSVGElement): void {
 function findSvgMuscleRegion(parent: HTMLElement, regionId: string): SVGElement | null {
 	return parent.querySelector<SVGElement>(`#${CSS.escape(regionId)}`)
 		?? parent.querySelector<SVGElement>(`[inkscape\\:label="${cssAttrEscape(regionId)}"]`);
+}
+
+function muscleAtPoint(maps: HTMLElement, x: number, y: number): SVGPathElement | undefined {
+	const point = new DOMPoint(x, y);
+	for (const path of Array.from(maps.querySelectorAll<SVGPathElement>('path.fr-muscle-region'))) {
+		const matrix = path.getScreenCTM();
+		if (matrix && path.isPointInFill(point.matrixTransform(matrix.inverse()))) return path;
+	}
+	return undefined;
+}
+
+function bindMuscleMapInput(maps: HTMLElement, openDetail: (id: string) => void): () => void {
+	const doc = maps.ownerDocument;
+	const controller = new AbortController();
+	const { signal } = controller;
+	let lastPointerWasTouch = false;
+	let tap: { pointerId: number; x: number; y: number; region?: SVGPathElement; released: boolean } | undefined;
+	const cancel = () => { tap = undefined; };
+
+	// 浏览器可能在按下时就把目标吸附到相邻路径，只有原始坐标能区分密集的肌群。
+	doc.addEventListener('pointerdown', event => {
+		// 第二根手指也可能落在图外。
+		cancel();
+		lastPointerWasTouch = event.pointerType === 'touch';
+		if (!lastPointerWasTouch || !event.isPrimary || !maps.contains(event.target as Node)) return;
+		const { pointerId, clientX: x, clientY: y } = event;
+		tap = { pointerId, x, y, region: muscleAtPoint(maps, x, y), released: false };
+	}, { capture: true, signal });
+	const track = (event: PointerEvent) => {
+		if (!tap || event.pointerId !== tap.pointerId) return;
+		if (Math.hypot(event.clientX - tap.x, event.clientY - tap.y) > 10) cancel();
+		else if (event.type === 'pointerup') tap.released = true;
+	};
+	maps.addEventListener('pointermove', track, { signal });
+	maps.addEventListener('pointerup', track, { signal });
+	maps.addEventListener('pointercancel', cancel, { signal });
+	maps.addEventListener('contextmenu', cancel, { signal });
+	doc.addEventListener('scroll', event => {
+		if (tap && (event.target as Node).contains(maps)) cancel();
+	}, { capture: true, signal });
+
+	// 只由 click 打开一次详情。部分 WebView 的合成点击不带 pointerType。
+	maps.addEventListener('click', event => {
+		const touch = tap;
+		cancel();
+		let region: SVGElement | null | undefined;
+		if (event.pointerType === 'touch' || (!event.pointerType && event.detail > 0 && lastPointerWasTouch)) {
+			if (!touch?.released || (event.pointerType && touch.pointerId !== event.pointerId)) return;
+			region = touch.region;
+		} else {
+			region = (event.target as Element).closest<SVGElement>('.fr-muscle-region');
+		}
+		if (region?.dataset.muscleId && maps.contains(region)) openDetail(region.dataset.muscleId);
+	}, { signal });
+	return () => controller.abort();
 }
 
 function cssAttrEscape(value: string): string {

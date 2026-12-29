@@ -8,6 +8,79 @@ const range = '.fr-sidebar-header select';
 const metric = '.fr-muscle-metric';
 const number = async (p, selector, attr) => Number(await p.getAttribute(selector, attr));
 
+test('触屏点按左右腹斜肌上缘和相邻前锯肌按实际落点打开详情', async t => {
+	const p = await open(t, { phone: true, w: 390, h: 844, dark: true });
+	await p.tap('.fr-stats-toggle');
+	const front = p.locator('.fr-body-svg').first();
+	for (const [id, name, height] of [['obliques', '腹斜肌', .27], ['serratus-anterior', '前锯肌', .45]]) {
+		const regions = front.locator(`[data-muscle-id="${id}"]`);
+		assert.equal(await regions.count(), 2);
+		for (const region of await regions.all()) {
+			const { x, y, inside } = await region.evaluate((el, fraction) => {
+				const rect = el.getBoundingClientRect();
+				const x = Math.round(rect.left + rect.width / 2);
+				const y = Math.round(rect.top + rect.height * fraction);
+				return { x, y, inside: document.elementFromPoint(x, y) === el };
+			}, height);
+			assert.ok(inside);
+			await p.touchscreen.tap(x, y);
+			assert.equal(await p.inputValue('.fr-muscle-picker input'), name);
+			await p.getByRole('tab', { name: '肌肉热力图' }).tap();
+		}
+	}
+});
+
+test('切换指标后背面触摸使用原始落点，鼠标仍按点击目标选择', async t => {
+	const p = await open(t, { phone: true, w: 360, h: 800 });
+	await p.tap('.fr-stats-toggle');
+	await p.selectOption(metric, 'days');
+	const back = p.locator('.fr-body-svg').last();
+	await back.evaluate(svg => {
+		const actual = svg.querySelector('[data-muscle-id="latissimus-dorsi"]');
+		const neighbor = svg.querySelector('[data-muscle-id="triceps-brachii"]');
+		const rect = actual.getBoundingClientRect();
+		const clientX = rect.left + rect.width / 2;
+		const clientY = rect.top + rect.height / 2;
+		if (document.elementFromPoint(clientX, clientY) !== actual) throw new Error('测试落点不在背阔肌内');
+		// 固定事件目标和落点不一致的情况，不依赖当前浏览器的触摸修正范围。
+		const touch = { bubbles: true, pointerType: 'touch', pointerId: 7, isPrimary: true };
+		for (const type of ['pointerdown', 'pointerup']) {
+			neighbor.dispatchEvent(new PointerEvent(type, { ...touch, clientX, clientY }));
+		}
+		neighbor.dispatchEvent(new PointerEvent('click', { ...touch, detail: 1 }));
+	});
+	assert.equal(await p.inputValue('.fr-muscle-picker input'), '背阔肌');
+	await p.getByRole('tab', { name: '肌肉热力图' }).tap();
+	await back.locator('[data-muscle-id="triceps-brachii"]').first().click();
+	assert.equal(await p.inputValue('.fr-muscle-picker input'), '肱三头肌');
+});
+
+test('热力图忽略空白、滑动、滚动、多指及取消手势产生的点击', async t => {
+	const p = await open(t, { phone: true, w: 390, h: 844 });
+	await p.tap('.fr-stats-toggle');
+	const region = p.locator('[data-muscle-id="pectoralis-major"]').first();
+	for (const gesture of ['blank', 'move', 'scroll', 'second', 'cancel', 'mismatch']) {
+		await region.evaluate((el, gesture) => {
+			const box = el.getBoundingClientRect();
+			const svg = el.ownerSVGElement.getBoundingClientRect();
+			const touch = { bubbles: true, pointerType: 'touch', pointerId: 4, isPrimary: true,
+				clientX: gesture === 'blank' ? svg.left + svg.width / 2 : box.left + box.width / 2,
+				clientY: box.top + box.height / 2 };
+			const send = (type, extra = {}, target = el) => target.dispatchEvent(new PointerEvent(type, { ...touch, ...extra }));
+			send('pointerdown');
+			if (gesture === 'move') send('pointermove', { clientY: touch.clientY + 24 });
+			if (gesture === 'scroll') el.closest('.fr-sidebar-body').dispatchEvent(new Event('scroll'));
+			if (gesture === 'second') send('pointerdown', { pointerId: 5, isPrimary: false }, document.body);
+			if (gesture === 'cancel') send('pointercancel');
+			send('pointerup');
+			send('click', { detail: 1, pointerId: gesture === 'mismatch' ? 5 : 4 });
+		}, gesture);
+		assert.ok(await p.isVisible('.fr-heatmap-maps'), gesture);
+	}
+	await region.tap();
+	assert.equal(await p.inputValue('.fr-muscle-picker input'), '胸大肌');
+});
+
 test('图表有可访问名称，悬停时不触发宿主对 SVG 的 HTML 提示逻辑', async t => {
 	const p = await open(t);
 	for (const name of ['体重变化', '睡眠时长']) {
