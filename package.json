@@ -1,7 +1,7 @@
 {
 	"name": "fitness-record",
-	"version": "0.2.0",
-	"description": "Obsidian fitness record plugin with action library, workout table, and muscle heatmap.",
+	"version": "0.3.0",
+	"description": "Log workouts, weight, sleep, weather, ratings and notes in a daily timeline. View muscle heatmaps and trends.",
 	"main": "main.js",
 	"type": "module",
 	"scripts": {
