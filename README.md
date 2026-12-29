@@ -170,7 +170,7 @@ ui:
 - **1.0.0** 缺少两种接口。保存失败时保留草稿，重载后文件原文不变。第 2 版数据迁移被阻止，原文件未被改写。
 - **1.1.9** 通过建档、新增、编辑、重载、外部冲突保护和第 2 版到第 3 版数据迁移检查。
 
-1.1.1 仅通过 TypeScript 类型检查。上述验证未覆盖旧版原装客户端或移动真机，尚不能确定可安全保存的最低版本。
+1.1.1 仅通过 TypeScript 类型检查。上述验证未覆盖旧版原装客户端或移动真机，尚不能确定可安全保存的最低版本。[发布检查](#版本发布)会拒绝 `minAppVersion` 为 1.0.0 或更低的版本，不会自动修改清单。
 
 ## 开发
 
@@ -180,7 +180,7 @@ npm test
 npm run build
 ```
 
-向任意分支推送或发起拉取请求时会触发[持续集成](.github/workflows/ci.yml)，也可手动运行。工作流分别在 Node.js 22 和 24 下用 `npm ci` 安装依赖，执行单元测试（`npm test`）和生产构建（`npm run build`），最后检查 Git 已跟踪根目录的 `main.js`、`manifest.json` 和 `styles.css`，且构建后三个文件均无差异。
+向任意分支推送或发起拉取请求时会触发[持续集成](.github/workflows/ci.yml)，也可手动运行。工作流分别在 Node.js 22 和 24 下用 `npm ci` 安装依赖，执行单元测试和发布流程检查（`npm test`）及生产构建（`npm run build`），最后确认 Git 已跟踪根目录的 `main.js`、`manifest.json` 和 `styles.css`，且构建后三个文件与提交内容一致。
 
 界面测试单独加载生产构建生成的 `main.js` 和 `styles.css`。请先完成构建，并确保本地 Node.js 能解析 `playwright` 包且有可用的 Chromium。项目依赖不包含 Playwright。若使用已安装的 Google Chrome，可先在 PowerShell 中设置 `$env:CHROME_CHANNEL = 'chrome'`。
 
@@ -216,9 +216,17 @@ npm.cmd run ui:check
 
 ### 版本发布
 
-1. 执行 `npm run version:set -- <版本号>`，同步更新包版本、插件 manifest 和 `versions.json`。
-2. 在 [CHANGELOG.md](CHANGELOG.md) 中记录用户可见变更。
-3. 执行 `npm test` 和 `npm run build`，确认版本一致且构建通过。
+日常测试和构建都会执行 `npm run version:check`，核对清单必填字段、包和锁文件、最低版本映射及[变更日志](CHANGELOG.md)。日志顶部可保留一个 `## 未发布` 节，日常开发时允许有内容。正式发布前须清空或移除该节，并通过[最低宿主版本检查](#兼容性)。
+
+`version:set` 只接受高于当前版本及 `versions.json` 全部历史版本的新版本号，拒绝同版、降版和覆盖旧映射。允许递增预发布版本，例如 `0.3.0-beta.2` → `0.3.0-beta.10` → `0.3.0`。预发布版本也要有对应的日志节。
+
+1. 获准改版后，先用独立测试库在拟支持的最低 Obsidian 版本上验证建档、保存、重载、迁移和冲突处理。通过后更新 `manifest.json` 的 `minAppVersion`，再执行 `npm run version:set -- x.y.z`，将 `x.y.z` 换成新的插件版本。核对清单、包、锁文件和新增的兼容映射。
+2. 将本次变更从“未发布”移到首个版本节。各版本号不得重复，首个版本号须与当前版本一致且高于历史版本。标题用 `## 版本号` 或 `## 版本号（YYYY-MM-DD）`，全角括号内须为有效日期。正文须包含实际变更，只有标题或 HTML 注释会被视为空白。正式发布前运行 `node scripts/release.mjs x.y.z` 核对稳定版号并预览发布说明。
+3. 运行 `npm test`、`npm run build` 和上述浏览器测试。正式发布前还要在真机上检查热力图相邻肌群的点按、滑动和多指操作。
+4. 提交版本文件、变更日志和三个发布产物，推送 `main`。确认同一提交 SHA 在 `main` 上由 `push` 触发的最新一次 CI 已通过 Node.js 22 和 24 两项检查。手动运行无法替代这次检查。
+5. 获准创建草稿后，在通过 CI 的提交上新建与清单版本完全一致的稳定版标签 `x.y.z`，不加 `v`、前导零、预发布或构建后缀。只推送该标签。移动或删除已有标签不会创建草稿。
+
+[发布工作流](.github/workflows/release.yml)核对版本、说明和 CI，在 Node.js 24 下重新安装依赖、测试和构建，确认 Git 已跟踪三个发布产物且内容与 `HEAD` 一致。创建 GitHub Release 草稿前，工作流会再次核对远端 `refs/tags/<版本号>` 指向的提交与本次构建的 `HEAD` 一致。核对远端提交、标签、草稿说明和三个附件，获准后再手动发布。
 
 ## 许可证
 

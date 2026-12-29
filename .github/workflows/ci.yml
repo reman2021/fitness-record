@@ -28,4 +28,4 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: git ls-files --error-unmatch -- main.js manifest.json styles.css
-      - run: git diff --exit-code -- main.js manifest.json styles.css
+      - run: git diff --exit-code HEAD -- main.js manifest.json styles.css

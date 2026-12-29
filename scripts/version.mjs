@@ -1,64 +1,32 @@
 import { readFile, writeFile } from 'node:fs/promises';
-import process from 'node:process';
+import { checkMetadata, compare, notesFor, validVersion } from './release.mjs';
 
-const packagePath = 'package.json';
-const lockPath = 'package-lock.json';
-const manifestPath = 'manifest.json';
-const versionsPath = 'versions.json';
-
-const [packageJson, packageLock, manifest, versions, changelog] = await Promise.all([
-	readJson(packagePath),
-	readJson(lockPath),
-	readJson(manifestPath),
-	readJson(versionsPath),
-	readFile('CHANGELOG.md', 'utf8'),
-]);
-
-const requestedVersion = process.argv[2];
-if (requestedVersion === '--check') {
-	checkVersions(packageJson, packageLock, manifest, versions, changelog);
-	console.log(`版本一致性检查通过：${packageJson.version}`);
+const paths = { pkg: 'package.json', lock: 'package-lock.json', manifest: 'manifest.json', versions: 'versions.json' };
+const files = await Promise.all(Object.entries(paths).map(async ([name, path]) =>
+	[name, JSON.parse(await readFile(path, 'utf8'))]));
+const data = Object.fromEntries(files);
+const { pkg, lock, manifest, versions } = data;
+const [target, ...extra] = process.argv.slice(2);
+if (extra.length) throw Error('只接受一个版本号');
+if (target === '--check') {
+	checkMetadata(data);
+	notesFor(pkg.version, await readFile('CHANGELOG.md', 'utf8'), false);
+	console.log('版本一致性检查通过：' + pkg.version);
 } else {
-	if (!requestedVersion || !/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*)?$/.test(requestedVersion)) {
-		throw new Error('用法：npm run version:set -- <semver>');
+	if (!validVersion(target)) throw Error('用法：npm run version:set -- <semver>');
+	if (!validVersion(pkg.version) || compare(target, pkg.version) <= 0 ||
+		Object.keys(versions).some(key => !validVersion(key) || compare(target, key) <= 0)) {
+		throw Error('新版本必须高于当前版本及所有历史映射');
 	}
-	packageJson.version = requestedVersion;
-	packageLock.version = requestedVersion;
-	packageLock.packages[''].version = requestedVersion;
-	manifest.version = requestedVersion;
-	versions[requestedVersion] = manifest.minAppVersion;
-	await Promise.all([
-		writeJson(packagePath, packageJson),
-		writeJson(lockPath, packageLock),
-		writeJson(manifestPath, manifest),
-		writeJson(versionsPath, versions),
-	]);
-	console.log(`版本已更新为 ${requestedVersion}，请同步维护 CHANGELOG.md。`);
-}
-
-function checkVersions(packageJson, packageLock, manifest, versions, changelog) {
-	const expected = packageJson.version;
-	const actual = {
-		'package-lock.json': packageLock.version,
-		'package-lock.json packages[""]': packageLock.packages?.['']?.version,
-		'manifest.json': manifest.version,
-	};
-	for (const [source, version] of Object.entries(actual)) {
-		if (version !== expected) throw new Error(`${source} 的版本 ${version} 与 package.json 的 ${expected} 不一致`);
+	// 最低宿主可能已为新版本调整，不能用它重写旧映射。
+	if ([lock, lock.packages?.[''], manifest].some(item => item?.version !== pkg.version)) {
+		throw Error('请先核对现有版本文件');
 	}
-	if (versions[expected] !== manifest.minAppVersion) {
-		throw new Error(`versions.json 未记录 ${expected} 对应的最低 Obsidian 版本 ${manifest.minAppVersion}`);
+	pkg.version = lock.version = lock.packages[''].version = manifest.version = target;
+	versions[target] = manifest.minAppVersion;
+	checkMetadata(data);
+	for (const [name, value] of files) {
+		await writeFile(paths[name], JSON.stringify(value, null, '\t') + '\n', 'utf8');
 	}
-	const escapedVersion = expected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-	if (!new RegExp(`^## ${escapedVersion}(?:[（(\\s]|$)`, 'm').test(changelog)) {
-		throw new Error(`CHANGELOG.md 未记录当前版本 ${expected}`);
-	}
-}
-
-async function readJson(path) {
-	return JSON.parse(await readFile(path, 'utf8'));
-}
-
-async function writeJson(path, value) {
-	await writeFile(path, `${JSON.stringify(value, null, '\t')}\n`, 'utf8');
+	console.log('版本已更新为 ' + target + '，请同步维护 CHANGELOG.md。');
 }
